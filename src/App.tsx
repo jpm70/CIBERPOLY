@@ -15,14 +15,18 @@ import {
 } from './game/boardData';
 import { soundEngine } from './game/audio';
 import {
+  applyQuizDiscount,
+  BUY_QUIZ_DISCOUNT_RATE,
   calculateRent,
   canBuildHouse,
   canMortgage,
   canSellHouse,
   canUnmortgage,
   countPlayerRepairs,
+  createEmptyQuizStats,
   createInitialPlayers,
   createInitialProperties,
+  DEBT_QUIZ_DISCOUNT_RATE,
   findNearestTile,
   findNextActivePlayerIndex,
   formatMoney,
@@ -32,6 +36,7 @@ import {
   getUnmortgageCost,
   isOwnableTile,
   movePlayerSteps,
+  pickQuizQuestion,
   shouldBotBuyProperty,
   shuffleIds,
 } from './game/rules';
@@ -46,6 +51,7 @@ import {
   PendingDebt,
   Player,
   PlayerSetupConfig,
+  QuizQuestion,
   TradeOffer,
 } from './game/types';
 import { Board } from './components/Board';
@@ -61,6 +67,12 @@ import {
 } from './components/ActionModals';
 import { ManageModal } from './components/ManageModal';
 import { TradeModal } from './components/TradeModal';
+import { GlossaryModal } from './components/GlossaryModal';
+import { QuizModal } from './components/QuizModal';
+
+function makeDefaultSettings(): GameSettings {
+  return { freeParkingPool: true, quizEnabled: true, educationDifficulty: 'basico' };
+}
 
 function makeDefaultSetupConfigs(): PlayerSetupConfig[] {
   return [
@@ -105,6 +117,10 @@ function createFreshSnapshot(
     ],
     winnerId: null,
     nextLogId: 2,
+    quizStats: createEmptyQuizStats(),
+    usedQuestionIds: [],
+    buyQuizDiscount: 0,
+    quizAttemptedForPhase: false,
   };
 }
 
@@ -175,11 +191,23 @@ function chargePlayer(
   amount: number,
   reason: string,
   creditorId: string | null = null,
-  sendToPool = false
+  sendToPool = false,
+  allowHumanQuizPrompt = false
 ): GameSnapshot {
-  if (amount <= 0) return { ...snap, phase: 'post_roll' };
+  if (amount <= 0) return { ...snap, phase: 'post_roll', quizAttemptedForPhase: false };
   const player = snap.players.find((p) => p.id === playerId);
   if (!player) return snap;
+
+  // Offer human players an optional quiz to reduce owed rent, taxes, or card penalties by 25%
+  if (
+    allowHumanQuizPrompt &&
+    !player.isBot &&
+    snap.settings.quizEnabled &&
+    !snap.quizAttemptedForPhase
+  ) {
+    const debt: PendingDebt = { debtorId: playerId, creditorId, amount, reason, sendToPool };
+    return { ...snap, debt, phase: 'debt', quizAttemptedForPhase: false };
+  }
 
   if (player.money >= amount) {
     const players = snap.players.map((p) => {
@@ -192,7 +220,14 @@ function chargePlayer(
         ? snap.poolMoney + amount
         : snap.poolMoney;
     soundEngine.playPay();
-    let next: GameSnapshot = { ...snap, players, poolMoney, debt: null, phase: 'post_roll' };
+    let next: GameSnapshot = {
+      ...snap,
+      players,
+      poolMoney,
+      debt: null,
+      phase: 'post_roll',
+      quizAttemptedForPhase: false,
+    };
     next = appendLog(next, reason, 'money', playerId);
     return next;
   }
@@ -261,6 +296,7 @@ function resolveLanding(
       tile.taxAmount,
       `${player.name} pagó ${formatMoney(tile.taxAmount)} en ${tile.name}.`,
       null,
+      true,
       true
     );
   }
@@ -285,7 +321,13 @@ function resolveLanding(
   if (isOwnableTile(tile)) {
     const prop = snap.properties[tile.id];
     if (!prop?.ownerId) {
-      return { ...snap, pendingTileId: tile.id, phase: 'buy_decision' };
+      return {
+        ...snap,
+        pendingTileId: tile.id,
+        phase: 'buy_decision',
+        buyQuizDiscount: 0,
+        quizAttemptedForPhase: false,
+      };
     }
     if (prop.ownerId === playerId) {
       const next = appendLog(snap, `${player.name} visita su propiedad ${tile.name}.`, 'info', playerId);
@@ -308,7 +350,8 @@ function resolveLanding(
       rent,
       `${player.name} pagó ${formatMoney(rent)} de alquiler a ${owner?.name ?? 'otro jugador'} (${tile.name}).`,
       prop.ownerId,
-      false
+      false,
+      true
     );
   }
 
@@ -445,9 +488,9 @@ export default function App() {
 
   const [game, setGame] = useState<GameSnapshot>(() => {
     if (shouldAutoStart) {
-      return createFreshSnapshot(makeDefaultSetupConfigs(), { freeParkingPool: true }, 'playing');
+      return createFreshSnapshot(makeDefaultSetupConfigs(), makeDefaultSettings(), 'playing');
     }
-    return createFreshSnapshot(makeDefaultSetupConfigs(), { freeParkingPool: true }, 'title');
+    return createFreshSnapshot(makeDefaultSetupConfigs(), makeDefaultSettings(), 'title');
   });
 
   const [diceRolling, setDiceRolling] = useState(false);
@@ -455,6 +498,12 @@ export default function App() {
   const [inspectTileId, setInspectTileId] = useState<number | null>(null);
   const [showManage, setShowManage] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
+  const [showGlossary, setShowGlossary] = useState(false);
+  const [activeQuiz, setActiveQuiz] = useState<{
+    question: QuizQuestion;
+    context: 'buy' | 'debt';
+    subjectLabel: string;
+  } | null>(null);
   const [hasSaved, setHasSaved] = useState(() => Boolean(savedSnapshot && savedSnapshot.screen === 'playing'));
 
   const moveTimerRef = useRef<number | null>(null);
@@ -499,6 +548,7 @@ export default function App() {
         setInspectTileId(null);
         setShowManage(false);
         setShowTrade(false);
+        setShowGlossary(false);
         return;
       }
       if (!typing && (e.key === 'm' || e.key === 'M')) {
@@ -516,6 +566,8 @@ export default function App() {
     setInspectTileId(null);
     setShowManage(false);
     setShowTrade(false);
+    setShowGlossary(false);
+    setActiveQuiz(null);
     setHasSaved(false);
     const fresh = createFreshSnapshot(configs, settings, 'playing');
     setGame(fresh);
@@ -527,6 +579,8 @@ export default function App() {
     setInspectTileId(null);
     setShowManage(false);
     setShowTrade(false);
+    setShowGlossary(false);
+    setActiveQuiz(null);
     setGame(loaded);
   }, []);
 
@@ -536,6 +590,8 @@ export default function App() {
     setInspectTileId(null);
     setShowManage(false);
     setShowTrade(false);
+    setShowGlossary(false);
+    setActiveQuiz(null);
     setHasSaved(Boolean(loadSavedGame()));
     setGame((prev) => ({ ...prev, screen: 'title' }));
   }, []);
@@ -714,7 +770,8 @@ export default function App() {
       if (prev.phase !== 'buy_decision' || prev.pendingTileId === null) return prev;
       const tile = BOARD_TILES[prev.pendingTileId];
       const p = prev.players[prev.currentPlayerIndex];
-      const price = tile.price ?? 0;
+      const discount = prev.buyQuizDiscount;
+      const price = applyQuizDiscount(tile.price ?? 0, discount);
       if (!tile || !p || p.money < price) return prev;
 
       soundEngine.playBuy();
@@ -728,9 +785,16 @@ export default function App() {
           [tile.id]: { ownerId: p.id, houses: 0, mortgaged: false },
         },
         pendingTileId: null,
+        buyQuizDiscount: 0,
+        quizAttemptedForPhase: false,
         phase: prev.doublesCount > 0 && !p.inJail ? 'pre_roll' : 'post_roll',
       };
-      next = appendLog(next, `${p.name} compró ${tile.name} por ${formatMoney(price)}.`, 'money', p.id);
+      next = appendLog(
+        next,
+        `${p.name} compró ${tile.name} por ${formatMoney(price)}${discount > 0 ? ` (−${Math.round(discount * 100)}% reto)` : ''}.`,
+        'money',
+        p.id
+      );
       return next;
     });
   }, []);
@@ -748,11 +812,89 @@ export default function App() {
         currentBidderIndex: 0,
         passedIds: [],
       };
-      let next: GameSnapshot = { ...prev, auction, pendingTileId: null, phase: 'auction' };
+      let next: GameSnapshot = {
+        ...prev,
+        auction,
+        pendingTileId: null,
+        buyQuizDiscount: 0,
+        quizAttemptedForPhase: false,
+        phase: 'auction',
+      };
       next = appendLog(next, `¡Subasta abierta por ${tile.name}!`, 'info');
       return next;
     });
   }, []);
+
+  const handleStartBuyQuiz = useCallback(() => {
+    if (!game.settings.quizEnabled || game.pendingTileId === null || game.quizAttemptedForPhase) return;
+    const tile = BOARD_TILES[game.pendingTileId];
+    const question = pickQuizQuestion(game.settings.educationDifficulty, game.usedQuestionIds);
+    setActiveQuiz({ question, context: 'buy', subjectLabel: tile?.name ?? 'Compra' });
+  }, [game.settings.quizEnabled, game.settings.educationDifficulty, game.pendingTileId, game.quizAttemptedForPhase, game.usedQuestionIds]);
+
+  const handleStartDebtQuiz = useCallback(() => {
+    if (!game.settings.quizEnabled || !game.debt || game.quizAttemptedForPhase) return;
+    const question = pickQuizQuestion(game.settings.educationDifficulty, game.usedQuestionIds);
+    setActiveQuiz({ question, context: 'debt', subjectLabel: 'Descuento en pago' });
+  }, [game.settings.quizEnabled, game.settings.educationDifficulty, game.debt, game.quizAttemptedForPhase, game.usedQuestionIds]);
+
+  const handleCompleteQuiz = useCallback(
+    (correct: boolean) => {
+      if (!activeQuiz) return;
+      const { question, context } = activeQuiz;
+      setActiveQuiz(null);
+      if (correct) soundEngine.playCash();
+      else soundEngine.playPay();
+
+      setGame((prev) => {
+        const nextStats = {
+          total: prev.quizStats.total + 1,
+          correct: prev.quizStats.correct + (correct ? 1 : 0),
+          wrong: prev.quizStats.wrong + (correct ? 0 : 1),
+          history: [
+            ...prev.quizStats.history,
+            { questionId: question.id, topic: question.topic, correct, context },
+          ],
+        };
+        const usedQuestionIds = prev.usedQuestionIds.includes(question.id)
+          ? prev.usedQuestionIds
+          : [...prev.usedQuestionIds, question.id];
+
+        let next: GameSnapshot = {
+          ...prev,
+          quizStats: nextStats,
+          usedQuestionIds,
+          quizAttemptedForPhase: true,
+        };
+
+        if (context === 'buy') {
+          if (correct) {
+            next = { ...next, buyQuizDiscount: BUY_QUIZ_DISCOUNT_RATE };
+            next = appendLog(next, `Reto acertado (${question.topic}): −20% en la compra.`, 'info');
+          } else {
+            next = appendLog(next, `Reto fallado (${question.topic}): se mantiene el precio.`, 'info');
+          }
+        } else if (context === 'debt' && prev.debt) {
+          if (correct) {
+            const discounted = applyQuizDiscount(prev.debt.amount, DEBT_QUIZ_DISCOUNT_RATE);
+            next = {
+              ...next,
+              debt: {
+                ...prev.debt,
+                amount: discounted,
+                reason: `${prev.debt.reason} (Descuento educativo −25%: ${formatMoney(discounted)})`,
+              },
+            };
+            next = appendLog(next, `Reto acertado (${question.topic}): deuda reducida a ${formatMoney(discounted)}.`, 'info');
+          } else {
+            next = appendLog(next, `Reto fallado (${question.topic}): se mantiene el importe.`, 'info');
+          }
+        }
+        return next;
+      });
+    },
+    [activeQuiz]
+  );
 
   const finishAuction = useCallback((prev: GameSnapshot, winnerId: string | null, bid: number, tileId: number) => {
     const tile = BOARD_TILES[tileId];
@@ -875,6 +1017,7 @@ export default function App() {
               card.effect.amount,
               `${player.name} pagó ${formatMoney(card.effect.amount)} (${card.title}).`,
               null,
+              true,
               true
             )
           );
@@ -905,6 +1048,7 @@ export default function App() {
               total,
               `${player.name} pagó ${formatMoney(total)} en reparaciones (${houses} Nodos, ${hotels} Búnkers).`,
               null,
+              true,
               true
             )
           );
@@ -994,7 +1138,15 @@ export default function App() {
       const { debtorId, creditorId, amount, reason, sendToPool } = prev.debt;
       const debtor = prev.players.find((p) => p.id === debtorId);
       if (!debtor || debtor.money < amount) return prev;
-      const paid = chargePlayer(prev, debtorId, amount, reason, creditorId, sendToPool);
+      const paid = chargePlayer(
+        { ...prev, quizAttemptedForPhase: false },
+        debtorId,
+        amount,
+        reason,
+        creditorId,
+        sendToPool,
+        false
+      );
       if (paid.phase === 'post_roll' && prev.doublesCount > 0 && !debtor.inJail) {
         return { ...paid, phase: 'pre_roll' };
       }
@@ -1015,6 +1167,8 @@ export default function App() {
         turnNumber: next.turnNumber + 1,
         doublesCount: 0,
         hasRolledThisTurn: false,
+        buyQuizDiscount: 0,
+        quizAttemptedForPhase: false,
         phase: 'pre_roll',
       };
     });
@@ -1194,6 +1348,8 @@ export default function App() {
         turnNumber: prev.turnNumber + 1,
         doublesCount: 0,
         hasRolledThisTurn: false,
+        buyQuizDiscount: 0,
+        quizAttemptedForPhase: false,
         phase: 'pre_roll',
       };
     });
@@ -1369,6 +1525,7 @@ export default function App() {
           onEndTurn={handleEndTurn}
           onToggleMute={handleToggleMute}
           onNewGame={returnToSetup}
+          onOpenGlossary={() => setShowGlossary(true)}
           onInspectTile={(id) => setInspectTileId(id)}
         />
       </div>
@@ -1397,10 +1554,14 @@ export default function App() {
       {game.screen === 'playing' &&
         game.phase === 'buy_decision' &&
         game.pendingTileId !== null &&
-        activeIsHuman && (
+        activeIsHuman &&
+        !activeQuiz && (
           <BuyPropertyModal
             tileId={game.pendingTileId}
             player={currentPlayer}
+            discount={game.buyQuizDiscount}
+            quizAvailable={game.settings.quizEnabled && !game.quizAttemptedForPhase}
+            onStartQuiz={handleStartBuyQuiz}
             onBuy={handleBuyProperty}
             onAuction={handleStartAuction}
           />
@@ -1430,7 +1591,8 @@ export default function App() {
         game.phase === 'debt' &&
         game.debt &&
         activeIsHuman &&
-        !showManage && (
+        !showManage &&
+        !activeQuiz && (
           <DebtModal
             debt={game.debt}
             debtor={game.players.find((p) => p.id === game.debt!.debtorId) ?? currentPlayer}
@@ -1439,6 +1601,8 @@ export default function App() {
                 ? game.players.find((p) => p.id === game.debt!.creditorId)
                 : undefined
             }
+            quizAvailable={game.settings.quizEnabled && !game.quizAttemptedForPhase}
+            onStartQuiz={handleStartDebtQuiz}
             onPay={handlePayDebt}
             onOpenManage={() => setShowManage(true)}
             onBankrupt={handleDeclareBankrupt}
@@ -1469,6 +1633,20 @@ export default function App() {
         />
       )}
 
+      {/* Glossary Modal */}
+      {showGlossary && <GlossaryModal onClose={() => setShowGlossary(false)} />}
+
+      {/* Active Educational Quiz Modal */}
+      {activeQuiz && (
+        <QuizModal
+          question={activeQuiz.question}
+          context={activeQuiz.context}
+          discountPercent={activeQuiz.context === 'buy' ? 20 : 25}
+          subjectLabel={activeQuiz.subjectLabel}
+          onComplete={handleCompleteQuiz}
+        />
+      )}
+
       {/* Victory Modal */}
       {game.screen === 'gameover' && winner && (
         <VictoryModal
@@ -1476,6 +1654,8 @@ export default function App() {
           players={game.players}
           properties={game.properties}
           turnNumber={game.turnNumber}
+          quizStats={game.quizStats}
+          educationDifficulty={game.settings.educationDifficulty}
           onNewGame={returnToSetup}
         />
       )}

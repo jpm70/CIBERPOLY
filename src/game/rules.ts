@@ -7,13 +7,17 @@ import {
   SERVICE_IDS,
   STARTING_MONEY,
 } from './boardData';
+import { QUIZ_QUESTIONS } from './educationData';
 import {
   BoardSide,
   ColorGroup,
+  EducationDifficulty,
   GameCard,
   Player,
   PlayerSetupConfig,
   PropertyState,
+  QuizQuestion,
+  QuizStats,
   TileData,
   TradeOffer,
 } from './types';
@@ -520,3 +524,55 @@ export function findNextActivePlayerIndex(players: Player[], fromIndex: number):
   }
   return fromIndex;
 }
+
+export const BUY_QUIZ_DISCOUNT_RATE = 0.2;
+export const DEBT_QUIZ_DISCOUNT_RATE = 0.25;
+
+export function createEmptyQuizStats(): QuizStats {
+  return { total: 0, correct: 0, wrong: 0, history: [] };
+}
+
+export function pickQuizQuestion(
+  difficulty: EducationDifficulty,
+  usedIds: string[],
+  rng: () => number = Math.random
+): QuizQuestion {
+  const tierPool = QUIZ_QUESTIONS.filter((q) => q.difficulty === difficulty);
+  const pool = tierPool.length > 0 ? tierPool : QUIZ_QUESTIONS;
+  const usedSet = new Set(usedIds);
+  const unused = pool.filter((q) => !usedSet.has(q.id));
+  const candidates = unused.length > 0 ? unused : pool;
+  const idx = Math.min(candidates.length - 1, Math.floor(rng() * candidates.length));
+  return candidates[idx];
+}
+
+export function applyQuizDiscount(amount: number, discountRate: number): number {
+  if (amount <= 0 || discountRate <= 0) return Math.max(0, Math.round(amount));
+  return Math.max(0, Math.round(amount * (1 - Math.min(1, discountRate))));
+}
+
+export function summarizeQuizStats(stats: QuizStats): {
+  accuracyPct: number;
+  masteredTopics: string[];
+  reviewTopics: string[];
+} {
+  const accuracyPct = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
+  const topicCounts = new Map<string, { correct: number; wrong: number }>();
+
+  for (const record of stats.history) {
+    const current = topicCounts.get(record.topic) ?? { correct: 0, wrong: 0 };
+    if (record.correct) current.correct += 1;
+    else current.wrong += 1;
+    topicCounts.set(record.topic, current);
+  }
+
+  const masteredTopics: string[] = [];
+  const reviewTopics: string[] = [];
+  for (const [topic, counts] of topicCounts.entries()) {
+    if (counts.correct > counts.wrong) masteredTopics.push(topic);
+    else reviewTopics.push(topic);
+  }
+
+  return { accuracyPct, masteredTopics, reviewTopics };
+}
+

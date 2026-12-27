@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Bot, Play, RotateCcw, User, Minus, Plus } from 'lucide-react';
 import { PLAYER_COLORS, TOKEN_OPTIONS } from '../game/boardData';
-import { GameSettings, PlayerSetupConfig, TokenId } from '../game/types';
+import { EDUCATION_DIFFICULTY_META } from '../game/educationData';
+import { EducationDifficulty, GameSettings, PlayerSetupConfig, TokenId } from '../game/types';
 import { CiberpolyLogo, TokenIcon } from './Icons';
 
 interface SetupModalProps {
@@ -31,6 +32,8 @@ export function SetupModal({
 }: SetupModalProps) {
   const [players, setPlayers] = useState<PlayerSetupConfig[]>(() => buildDefaultPlayers(4));
   const [freeParkingPool, setFreeParkingPool] = useState(true);
+  const [quizEnabled, setQuizEnabled] = useState(true);
+  const [educationDifficulty, setEducationDifficulty] = useState<EducationDifficulty>('basico');
   const [error, setError] = useState<string | null>(null);
 
   const adjustCount = (delta: number) => {
@@ -82,7 +85,7 @@ export function SetupModal({
       return;
     }
     const clean = players.map((p) => ({ ...p, name: p.name.trim() }));
-    onStartGame(clean, { freeParkingPool });
+    onStartGame(clean, { freeParkingPool, quizEnabled, educationDifficulty });
   };
 
   useEffect(() => {
@@ -169,6 +172,50 @@ export function SetupModal({
               />
               <span>Activar bote en Zero-Day Pool</span>
             </label>
+          </div>
+
+          {/* Educational Mode settings */}
+          <div className="p-3.5 rounded-md bg-[#0b1528] border border-[#223456] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="flex items-center gap-2.5 text-sm font-medium text-slate-100 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={quizEnabled}
+                  onChange={(e) => setQuizEnabled(e.target.checked)}
+                  className="w-4 h-4 rounded accent-cyan-400 cursor-pointer"
+                />
+                <span>Activar Modo Quiz educativo</span>
+              </label>
+
+              <div
+                className="inline-flex rounded bg-[#070d1a] border border-[#263654] p-0.5 shrink-0"
+                role="radiogroup"
+                aria-label="Nivel de dificultad educativa"
+              >
+                {(['basico', 'intermedio', 'avanzado'] as EducationDifficulty[]).map((tier) => {
+                  const active = educationDifficulty === tier;
+                  return (
+                    <button
+                      key={tier}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setEducationDifficulty(tier)}
+                      className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap cursor-pointer ${
+                        active ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {EDUCATION_DIFFICULTY_META[tier].label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <p className="text-xs text-slate-400 leading-snug">
+              {quizEnabled
+                ? `Responde retos de nivel ${EDUCATION_DIFFICULTY_META[educationDifficulty].label} (${EDUCATION_DIFFICULTY_META[educationDifficulty].description.toLowerCase()}) para obtener −20% al comprar o −25% en deudas.`
+                : 'Las fichas didácticas, el glosario y las lecciones de cartas seguirán disponibles.'}
+            </p>
           </div>
 
           {/* Player rows */}

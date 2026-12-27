@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  BookOpen,
   Building2,
   Dices,
   KeyRound,
@@ -31,6 +32,7 @@ interface HudPanelProps {
   onEndTurn: () => void;
   onToggleMute: () => void;
   onNewGame: () => void;
+  onOpenGlossary: () => void;
   onInspectTile: (tileId: number) => void;
 }
 
@@ -51,6 +53,7 @@ export function HudPanel({
   onEndTurn,
   onToggleMute,
   onNewGame,
+  onOpenGlossary,
   onInspectTile,
 }: HudPanelProps) {
   const isHuman = !currentPlayer.isBot && !currentPlayer.bankrupt;
@@ -75,6 +78,16 @@ export function HudPanel({
           </h1>
         </div>
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenGlossary}
+            aria-label="Abrir glosario de ciberseguridad"
+            title="Glosario de ciberseguridad"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded bg-[#111c33] border border-[#253657] text-xs font-semibold text-cyan-200 hover:text-white hover:border-cyan-400/70 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            Glosario
+          </button>
           <button
             type="button"
             onClick={onToggleMute}

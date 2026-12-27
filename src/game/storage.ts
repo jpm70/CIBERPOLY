@@ -1,3 +1,4 @@
+import { createEmptyQuizStats } from './rules';
 import { GameSnapshot } from './types';
 
 export const SAVE_STORAGE_KEY = 'ciberpoly_save_v1';
@@ -16,7 +17,7 @@ export function loadSavedGame(): GameSnapshot | null {
   try {
     const raw = localStorage.getItem(SAVE_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as GameSnapshot;
+    const parsed = JSON.parse(raw) as Partial<GameSnapshot>;
     if (
       !parsed ||
       parsed.version !== SAVE_VERSION ||
@@ -26,7 +27,18 @@ export function loadSavedGame(): GameSnapshot | null {
     ) {
       return null;
     }
-    return parsed;
+    return {
+      ...(parsed as GameSnapshot),
+      settings: {
+        freeParkingPool: parsed.settings?.freeParkingPool ?? true,
+        quizEnabled: parsed.settings?.quizEnabled ?? true,
+        educationDifficulty: parsed.settings?.educationDifficulty ?? 'basico',
+      },
+      quizStats: parsed.quizStats ?? createEmptyQuizStats(),
+      usedQuestionIds: Array.isArray(parsed.usedQuestionIds) ? parsed.usedQuestionIds : [],
+      buyQuizDiscount: typeof parsed.buyQuizDiscount === 'number' ? parsed.buyQuizDiscount : 0,
+      quizAttemptedForPhase: Boolean(parsed.quizAttemptedForPhase),
+    };
   } catch {
     return null;
   }

@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AUDIT_CARDS, BOARD_TILES, GROUP_TILES, INCIDENT_CARDS, STARTING_MONEY } from './boardData';
+import { CARD_LESSONS, GLOSSARY_TERMS, QUIZ_QUESTIONS, TILE_EDUCATION } from './educationData';
 import {
+  applyQuizDiscount,
+  BUY_QUIZ_DISCOUNT_RATE,
   calculateLiquidationValue,
   calculateNetWorth,
   calculateRent,
@@ -9,8 +12,10 @@ import {
   canMortgage,
   canSellHouse,
   canUnmortgage,
+  createEmptyQuizStats,
   createInitialPlayers,
   createInitialProperties,
+  DEBT_QUIZ_DISCOUNT_RATE,
   evaluateTradeOffer,
   findNearestTile,
   formatMoney,
@@ -18,8 +23,10 @@ import {
   getUnmortgageCost,
   movePlayerSteps,
   ownsFullGroup,
+  pickQuizQuestion,
+  summarizeQuizStats,
 } from './rules';
-import { PlayerSetupConfig } from './types';
+import { EducationDifficulty, PlayerSetupConfig } from './types';
 
 const SAMPLE_SETUP: PlayerSetupConfig[] = [
   { id: 'p1', name: 'Alice', isBot: false, token: 'lock', color: '#22d3ee' },
@@ -208,3 +215,65 @@ test('net worth and liquidation value calculations are accurate', () => {
   assert.equal(formatMoney(1500), '1.500 ₿');
   assert.equal(formatMoney(-200), '−200 ₿');
 });
+
+test('educational data covers all 40 tiles, all 32 cards, glossary, and 3 quiz difficulties', () => {
+  for (let id = 0; id < 40; id++) {
+    const entry = TILE_EDUCATION[id];
+    assert.ok(entry, `Missing TILE_EDUCATION for tile ${id}`);
+    assert.ok(entry.whatItIs.length > 10);
+    assert.ok(entry.mainRisk.length > 10);
+    assert.ok(entry.defense.length > 10);
+  }
+  for (const card of [...INCIDENT_CARDS, ...AUDIT_CARDS]) {
+    assert.ok(CARD_LESSONS[card.id], `Missing CARD_LESSONS for card ${card.id}`);
+    assert.ok(CARD_LESSONS[card.id].length > 10);
+  }
+  assert.ok(GLOSSARY_TERMS.length >= 20);
+  const tiers: EducationDifficulty[] = ['basico', 'intermedio', 'avanzado'];
+  for (const tier of tiers) {
+    const questions = QUIZ_QUESTIONS.filter((q) => q.difficulty === tier);
+    assert.ok(questions.length >= 10, `Expected >= 10 questions for ${tier}`);
+    for (const q of questions) {
+      assert.equal(q.options.length, 4);
+      assert.ok(q.correctIndex >= 0 && q.correctIndex <= 3);
+      assert.ok(q.explanation.length > 10);
+    }
+  }
+});
+
+test('quiz picker avoids repeats until exhausted, applies discounts, and summarizes stats', () => {
+  const used: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    const q = pickQuizQuestion('basico', used, () => 0);
+    assert.equal(q.difficulty, 'basico');
+    assert.equal(used.includes(q.id), false);
+    used.push(q.id);
+  }
+  // Recycled after exhausting pool
+  const recycled = pickQuizQuestion('basico', used, () => 0);
+  assert.equal(recycled.difficulty, 'basico');
+
+  assert.equal(applyQuizDiscount(200, BUY_QUIZ_DISCOUNT_RATE), 160);
+  assert.equal(applyQuizDiscount(200, DEBT_QUIZ_DISCOUNT_RATE), 150);
+  assert.equal(applyQuizDiscount(100, 0), 100);
+
+  const empty = summarizeQuizStats(createEmptyQuizStats());
+  assert.equal(empty.accuracyPct, 0);
+  assert.deepEqual(empty.masteredTopics, []);
+  assert.deepEqual(empty.reviewTopics, []);
+
+  const summary = summarizeQuizStats({
+    total: 3,
+    correct: 2,
+    wrong: 1,
+    history: [
+      { questionId: 'q1', topic: 'Redes', correct: true, context: 'buy' },
+      { questionId: 'q2', topic: 'Redes', correct: true, context: 'debt' },
+      { questionId: 'q3', topic: 'Normativa', correct: false, context: 'debt' },
+    ],
+  });
+  assert.equal(summary.accuracyPct, 67);
+  assert.deepEqual(summary.masteredTopics, ['Redes']);
+  assert.deepEqual(summary.reviewTopics, ['Normativa']);
+});
+

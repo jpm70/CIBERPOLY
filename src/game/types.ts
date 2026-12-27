@@ -136,8 +136,36 @@ export type TurnPhase =
   | 'debt'
   | 'post_roll';
 
+export type EducationDifficulty = 'basico' | 'intermedio' | 'avanzado';
+
+export interface QuizQuestion {
+  id: string;
+  difficulty: EducationDifficulty;
+  topic: string;
+  question: string;
+  options: [string, string, string, string];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface QuizAnswerRecord {
+  questionId: string;
+  topic: string;
+  correct: boolean;
+  context: 'buy' | 'debt';
+}
+
+export interface QuizStats {
+  total: number;
+  correct: number;
+  wrong: number;
+  history: QuizAnswerRecord[];
+}
+
 export interface GameSettings {
   freeParkingPool: boolean;
+  quizEnabled: boolean;
+  educationDifficulty: EducationDifficulty;
 }
 
 export interface PlayerSetupConfig {
@@ -172,4 +200,10 @@ export interface GameSnapshot {
   logs: LogEntry[];
   winnerId: string | null;
   nextLogId: number;
+  quizStats: QuizStats;
+  usedQuestionIds: string[];
+  /** Discount granted for current buy_decision (e.g. 0.2 = 20% off) */
+  buyQuizDiscount: number;
+  /** Whether quiz was already attempted for current buy_decision or debt */
+  quizAttemptedForPhase: boolean;
 }
