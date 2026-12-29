@@ -1,6 +1,8 @@
 import {
   BACKBONE_IDS,
+  BACKBONE_RENTS,
   BOARD_TILES,
+  SERVICE_MULTIPLIERS,
   COLOR_GROUP_META,
   CURRENCY,
   GROUP_TILES,
@@ -163,21 +165,20 @@ export function calculateRent(
   tile: TileData,
   properties: Record<number, PropertyState>,
   diceTotal: number,
-  options?: { doubleBackbone?: boolean; forceService10x?: boolean }
+  options?: { doubleBackbone?: boolean; forceServiceMax?: boolean }
 ): number {
   const state = properties[tile.id];
   if (!state || !state.ownerId || state.mortgaged) return 0;
 
   if (tile.type === 'backbone') {
     const count = countOwnedBackbones(state.ownerId, properties);
-    const ladder = [0, 25, 50, 100, 200];
-    const base = ladder[Math.min(4, Math.max(0, count))];
+    const base = BACKBONE_RENTS[Math.min(4, Math.max(1, count)) - 1];
     return options?.doubleBackbone ? base * 2 : base;
   }
 
   if (tile.type === 'service') {
     const count = countOwnedServices(state.ownerId, properties);
-    const mult = options?.forceService10x || count >= 2 ? 10 : 4;
+    const mult = options?.forceServiceMax || count >= 2 ? SERVICE_MULTIPLIERS.both : SERVICE_MULTIPLIERS.one;
     return Math.max(1, diceTotal) * mult;
   }
 
@@ -484,7 +485,7 @@ export function getBotMaxAuctionBid(
   if (!tile || !tile.price) return 0;
   const strategic = estimatePropertyValueForPlayer(tileId, bot.id, properties, true);
   // Keep a small liquidity reserve unless completing a color group
-  const reserve = strategic > tile.price * 1.4 ? 60 : 150;
+  const reserve = strategic > tile.price * 1.4 ? 80 : 200;
   const affordable = Math.max(0, bot.money - reserve);
   return Math.min(affordable, Math.round(strategic * 1.05));
 }
@@ -497,7 +498,7 @@ export function shouldBotBuyProperty(
   const tile = BOARD_TILES[tileId];
   if (!tile || !tile.price || bot.money < tile.price) return false;
   const remaining = bot.money - tile.price;
-  if (remaining >= 120) return true;
+  if (remaining >= 160) return true;
   if (tile.group) {
     const groupIds = GROUP_TILES[tile.group];
     const owned = groupIds.filter((id) => properties[id]?.ownerId === bot.id).length;

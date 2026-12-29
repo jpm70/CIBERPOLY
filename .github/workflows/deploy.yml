@@ -1,4 +1,4 @@
-name: Desplegar CIBERPOLY en GitHub Pages
+name: Desplegar GhostBunker en GitHub Pages
 
 on:
   push:

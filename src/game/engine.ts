@@ -254,7 +254,7 @@ export function confirmCard(snap: GameSnapshot): GameSnapshot {
     case 'nearest_backbone':
       return goTo(findNearestTile(player.position, BACKBONE_IDS), { doubleBackbone: effect.doubleRent });
     case 'nearest_service':
-      return goTo(findNearestTile(player.position, SERVICE_IDS), { forceService10x: true });
+      return goTo(findNearestTile(player.position, SERVICE_IDS), { forceServiceMax: true });
   }
 }
 
@@ -272,7 +272,7 @@ function startMove(
 /** Avanza una casilla; al llegar aplica el efecto de la casilla. */
 export function stepMove(snap: GameSnapshot): GameSnapshot {
   if (snap.phase !== 'moving' || !snap.move) return snap;
-  const { playerId, remaining, doubleBackbone, forceService10x } = snap.move;
+  const { playerId, remaining, doubleBackbone, forceServiceMax } = snap.move;
   const player = byId(snap, playerId);
   if (!player) return snap;
 
@@ -291,7 +291,7 @@ export function stepMove(snap: GameSnapshot): GameSnapshot {
   }
   const left = remaining - direction;
   if (left !== 0) return { ...next, move: { ...snap.move, remaining: left } };
-  return resolveLanding({ ...next, move: null }, playerId, newPosition, { doubleBackbone, forceService10x });
+  return resolveLanding({ ...next, move: null }, playerId, newPosition, { doubleBackbone, forceServiceMax });
 }
 
 export function rollDice(snap: GameSnapshot, d1: number, d2: number): GameSnapshot {
@@ -353,7 +353,7 @@ function resolveLanding(
   snap: GameSnapshot,
   playerId: string,
   tileId: number,
-  options: { doubleBackbone?: boolean; forceService10x?: boolean }
+  options: { doubleBackbone?: boolean; forceServiceMax?: boolean }
 ): GameSnapshot {
   const tile = BOARD_TILES[tileId];
   const player = byId(snap, playerId)!;
@@ -849,7 +849,7 @@ function findBotTrade(snap: GameSnapshot, bot: Player): TradeOffer | null {
     const owner = byId(snap, snap.properties[missing[0]].ownerId ?? '');
     if (!owner?.isBot || owner.bankrupt) continue;
     const price = BOARD_TILES[missing[0]].price ?? 0;
-    const max = Math.min(bot.money - 200, Math.round(price * 2.5));
+    const max = Math.min(bot.money - 260, Math.round(price * 2.5));
     for (let offerMoney = price; offerMoney <= max; offerMoney += 20) {
       const offer: TradeOffer = {
         fromId: bot.id,
@@ -874,14 +874,14 @@ function botEndTurn(snap: GameSnapshot): GameSnapshot {
   if (trade) next = executeTrade(next, trade);
   for (const tile of BOARD_TILES) {
     const prop = next.properties[tile.id];
-    if (prop?.ownerId === botId && prop.mortgaged && current(next).money >= getUnmortgageCost(tile) + 250) {
+    if (prop?.ownerId === botId && prop.mortgaged && current(next).money >= getUnmortgageCost(tile) + 330) {
       next = unmortgage(next, tile.id);
     }
   }
   for (let i = 0; i < 6; i++) {
     const money = current(next).money;
     const target = BOARD_TILES.filter(
-      (t) => money >= (t.houseCost ?? Infinity) + 180 && canBuildHouse(current(next), t.id, next.properties).allowed
+      (t) => money >= (t.houseCost ?? Infinity) + 240 && canBuildHouse(current(next), t.id, next.properties).allowed
     ).pop();
     if (!target) break;
     next = buildHouse(next, target.id);
@@ -903,7 +903,7 @@ export function botStep(snap: GameSnapshot, rng: Rng = Math.random): GameSnapsho
     case 'pre_roll': {
       let next = snap;
       if (bot.inJail && bot.getOutOfJailCards > 0) next = useJailCard(next);
-      else if (bot.inJail && bot.money >= 250 && bot.jailTurns >= 1) next = payJailBail(next);
+      else if (bot.inJail && bot.money >= 330 && bot.jailTurns >= 1) next = payJailBail(next);
       return rollRandomDice(next, rng);
     }
     case 'buy_decision':

@@ -28,12 +28,12 @@ import {
   Wifi,
   Zap,
 } from 'lucide-react';
-import { BOARD_TILES, COLOR_GROUP_META, CURRENCY } from '../game/boardData';
+import { BOARD_TILES, COLOR_GROUP_META, CURRENCY, GO_SALARY } from '../game/boardData';
 import { formatMoney, getTileGridPlacement } from '../game/rules';
 import { FALLBACK_TILE_ART, TILE_ART_BY_ID } from '../game/tileArt';
 import { BoardSide, LogEntry, Player, PropertyState, TileData } from '../game/types';
 import { DicePair } from './Dice';
-import { CiberpolyLogo, TokenIcon } from './Icons';
+import { GhostBunkerLogo, TokenIcon } from './Icons';
 
 interface BoardProps {
   players: Player[];
@@ -170,9 +170,9 @@ export function Board({
 
   return (
     <div
-      className="ciberpoly-board w-full max-w-[min(860px,calc(100vh-28px))] mx-auto select-none rounded-sm overflow-hidden"
+      className="ghostbunker-board w-full max-w-[min(860px,calc(100vh-28px))] mx-auto select-none rounded-sm overflow-hidden"
       role="region"
-      aria-label="Tablero de CIBERPOLY de 40 casillas"
+      aria-label="Tablero de GhostBunker de 40 casillas"
     >
       {BOARD_TILES.map((tile) => {
         const { row, col, side } = getTileGridPlacement(tile.id);
@@ -216,7 +216,7 @@ export function Board({
                     SALIDA
                   </span>
                   <span className="font-mono-num text-[7px] sm:text-[9px] text-emerald-300 mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                    +200 {CURRENCY}
+                    +{GO_SALARY} {CURRENCY}
                   </span>
                 </div>
               )}
@@ -441,7 +441,7 @@ export function Board({
       })}
 
       {/* Centro del tablero */}
-      <div className="ciberpoly-center flex flex-col justify-between p-3 sm:p-5 overflow-hidden">
+      <div className="ghostbunker-center flex flex-col justify-between p-3 sm:p-5 overflow-hidden">
         {/* Top Row: Two classic tilted card decks */}
         <div className="hidden sm:flex items-start justify-between gap-2">
           <div className="group relative w-[112px] sm:w-[144px] -rotate-2">
@@ -473,7 +473,7 @@ export function Board({
 
         {/* Center Logo + Dice + Optional Pool */}
         <div className="flex flex-col items-center justify-center gap-1.5 sm:gap-3 my-auto">
-          <CiberpolyLogo className="scale-75 sm:scale-100 -my-2 sm:my-0" />
+          <GhostBunkerLogo className="scale-75 sm:scale-100 -my-2 sm:my-0" />
 
           <DicePair dice={dice} rolling={diceRolling} hasRolled={hasRolled} />
 

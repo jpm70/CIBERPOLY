@@ -117,13 +117,13 @@ export function TokenIcon({
   );
 }
 
-export function CiberpolyLogo({ className = '' }: { className?: string }) {
+export function GhostBunkerLogo({ className = '' }: { className?: string }) {
   return (
     <div className={`inline-flex flex-col items-center select-none ${className}`}>
-      <div className="relative flex items-center gap-2 px-4 py-1.5 bg-[#0a101d] border border-cyan-400/50 shadow-[0_0_24px_rgba(34,211,238,0.16)] -rotate-1">
+      <div className="relative flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 bg-[#0a101d] border border-cyan-400/50 shadow-[0_0_24px_rgba(34,211,238,0.16)] -rotate-1">
         <img src="./logo.png" alt="" className="h-9 sm:h-10 w-auto" />
-        <span className="font-display font-extrabold tracking-[0.14em] text-slate-50 text-xl sm:text-2xl leading-none">
-          CIBERPOLY
+        <span className="font-display font-extrabold tracking-[0.04em] sm:tracking-[0.14em] text-slate-50 text-lg max-[360px]:text-base sm:text-2xl leading-none">
+          GHOSTBUNKER
         </span>
       </div>
       <span className="mt-1.5 font-mono-num text-[10px] tracking-[0.12em] uppercase text-cyan-300/80">

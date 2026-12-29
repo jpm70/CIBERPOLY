@@ -72,7 +72,7 @@ test('tras el tercer intento en Cuarentena se paga y se avanza, aunque haya que 
   assert.equal(s.phase, 'moving');
   s = finishMove(s);
   assert.equal(s.players[0].position, 13);
-  assert.equal(s.players[0].money, 20 + 200 - 50);
+  assert.equal(s.players[0].money, 20 + 270 - 80);
 });
 
 test('salir de Cuarentena con dobles no concede otra tirada', () => {
@@ -88,7 +88,7 @@ test('«paga a cada jugador» llega a los demás también cuando hay que hipotec
   s = E.confirmCard(drawn(s, 'inc-14'));
   assert.equal(s.phase, 'debt');
   s = E.payDebt(E.mortgage(s, 39));
-  assert.deepEqual(money(s), [110, 1550, 1550]);
+  assert.deepEqual(money(s), [200, 2040, 2040]);
 });
 
 test('la carta «salir gratis» vuelve a su mazo después de usarla', () => {
@@ -109,11 +109,11 @@ test('la CPU vende mejoras e hipoteca antes de rendirse', () => {
   s = {
     ...s,
     phase: 'debt',
-    debt: { debtorId: 'p1', creditorId: 'p2', amount: 350, concept: 'Alquiler' },
+    debt: { debtorId: 'p1', creditorId: 'p2', amount: 500, concept: 'Alquiler' },
   };
   s = E.botStep(s);
   assert.equal(s.players[0].bankrupt, false);
-  assert.equal(s.players[1].money, 1850);
+  assert.equal(s.players[1].money, 2500);
 });
 
 test('en bancarrota las mejoras se liquidan a favor del acreedor', () => {
@@ -121,7 +121,7 @@ test('en bancarrota las mejoras se liquidan a favor del acreedor', () => {
   s = withPlayer(s, 0, { money: 5 });
   s = { ...s, phase: 'debt', debt: { debtorId: 'p1', creditorId: 'p2', amount: 900, concept: 'Alquiler' } };
   s = E.goBankrupt(s);
-  assert.equal(s.players[1].money, 1500 + 5 + 4 * 25);
+  assert.equal(s.players[1].money, 2000 + 5 + 4 * 30);
   assert.equal(s.properties[1].ownerId, 'p2');
   assert.equal(s.properties[1].houses, 0);
   assert.equal(s.currentPlayerIndex, 1);
@@ -133,7 +133,7 @@ test('la subasta empieza por quien cayó en la casilla', () => {
   assert.deepEqual(s.auction?.activeBidderIds, ['p2', 'p3', 'p1']);
   s = E.auctionPass(E.auctionPass(E.auctionBid(s, 15)));
   assert.equal(s.properties[1].ownerId, 'p2');
-  assert.equal(s.players[1].money, 1485);
+  assert.equal(s.players[1].money, 1985);
 });
 
 test('los intercambios imposibles se rechazan', () => {
@@ -166,8 +166,8 @@ test('la CPU no regala la propiedad que completa el grupo del rival', () => {
     offerJailCards: 0,
     requestJailCards: 0,
   });
-  assert.equal(evaluateTradeOffer(offer(420), s.players, s.properties).accept, false);
-  assert.equal(evaluateTradeOffer(offer(1000), s.players, s.properties).accept, true);
+  assert.equal(evaluateTradeOffer(offer(560), s.players, s.properties).accept, false);
+  assert.equal(evaluateTradeOffer(offer(1400), s.players, s.properties).accept, true);
 });
 
 test('el reto se conserva al recargar y solo se puede responder una vez', () => {
@@ -179,7 +179,7 @@ test('el reto se conserva al recargar y solo se puede responder una vez', () => 
   assert.equal(E.answerQuiz(s, 0), s);
   s = E.closeQuiz(s);
   assert.equal(E.startQuiz(s, 'buy'), s);
-  assert.equal(E.buyProperty(s).players[0].money, 1100);
+  assert.equal(E.buyProperty(s).players[0].money, 1460);
   assert.equal(s.quizStats.history[0].playerId, 'p1');
 });
 
@@ -187,7 +187,7 @@ test('acertar el reto descuenta un 25 % del pago', () => {
   let s = own(game(['humano', 'humano'], { quizEnabled: true }), 'p2', [5, 15, 25, 35]);
   s = finishMove(E.rollDice(s, 1, 4));
   s = E.payDebt(E.closeQuiz(E.answerQuiz(E.startQuiz(s, 'debt'), 0)));
-  assert.deepEqual(money(s), [1350, 1650]);
+  assert.deepEqual(money(s), [1805, 2195]);
 });
 
 test('con límite de rondas gana el mayor patrimonio', () => {

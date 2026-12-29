@@ -1,7 +1,7 @@
 import { isValidSnapshot } from './engine';
 import { GameSnapshot } from './types';
 
-export const SAVE_STORAGE_KEY = 'ciberpoly_save_v2';
+export const SAVE_STORAGE_KEY = 'ghostbunker_save_v2';
 
 export function saveGameState(snapshot: GameSnapshot): void {
   try {

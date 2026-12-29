@@ -35,7 +35,7 @@ body,
 }
 
 /* Cuadrícula de 11x11 */
-.ciberpoly-board {
+.ghostbunker-board {
   display: grid;
   grid-template-columns: 1.55fr repeat(9, 1fr) 1.55fr;
   grid-template-rows: 1.55fr repeat(9, 1fr) 1.55fr;
@@ -45,7 +45,7 @@ body,
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(148, 163, 184, 0.08);
 }
 
-.ciberpoly-center {
+.ghostbunker-center {
   grid-column: 2 / 11;
   grid-row: 2 / 11;
   background: radial-gradient(circle at 50% 42%, #131f36 0%, #0b1222 72%, #080d19 100%);

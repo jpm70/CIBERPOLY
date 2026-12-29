@@ -57,7 +57,7 @@ export function BuyPropertyModal({
           className="px-5 py-3.5 text-center border-b border-white/10"
           style={{
             backgroundColor: groupMeta ? groupMeta.hex : '#17233b',
-            color: tile.group === 'yellow' || tile.group === 'lightblue' ? '#0f172a' : '#f8fafc',
+            color: tile.group ? COLOR_GROUP_META[tile.group].ink : '#f8fafc',
           }}
         >
           <p className="text-[11px] font-semibold uppercase tracking-wider opacity-85">
@@ -180,7 +180,7 @@ export function AuctionModal({
           className="px-5 py-3 text-center border-b border-white/10"
           style={{
             backgroundColor: groupMeta ? groupMeta.hex : '#1f2d47',
-            color: tile.group === 'yellow' || tile.group === 'lightblue' ? '#0f172a' : '#f8fafc',
+            color: tile.group ? COLOR_GROUP_META[tile.group].ink : '#f8fafc',
           }}
         >
           <p className="text-[11px] font-semibold uppercase tracking-wider opacity-90 flex items-center justify-center gap-1.5">

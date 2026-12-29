@@ -3,7 +3,7 @@ import { Bot, Play, RotateCcw, User, Minus, Plus } from 'lucide-react';
 import { PLAYER_COLORS, TOKEN_OPTIONS } from '../game/boardData';
 import { EDUCATION_DIFFICULTY_META } from '../game/educationData';
 import { EducationDifficulty, GameSettings, PlayerSetupConfig, TokenId } from '../game/types';
-import { CiberpolyLogo, TokenIcon } from './Icons';
+import { GhostBunkerLogo, TokenIcon } from './Icons';
 
 interface SetupModalProps {
   savedSummary?: string;
@@ -106,11 +106,11 @@ export function SetupModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#050811]/80"
       role="dialog"
       aria-modal="true"
-      aria-label="Configurar nueva partida de CIBERPOLY"
+      aria-label="Configurar nueva partida de GhostBunker"
     >
       <div className="animate-modal-in w-full max-w-2xl bg-[#0c1425] border border-[#2b3c5f] rounded-lg shadow-[0_28px_80px_rgba(0,0,0,0.85)] overflow-hidden">
         <div className="flex flex-col items-center justify-center pt-4 pb-3 sm:pt-6 sm:pb-4 px-6 border-b border-[#1d2b47] bg-[#0a101f]">
-          <CiberpolyLogo />
+          <GhostBunkerLogo />
           <p className="mt-3 text-sm text-slate-300 text-center max-w-md">
             Domina la infraestructura digital crítica en un tablero de 40 casillas con subastas, Nodos y Búnkers, hipotecas y negociaciones.
           </p>
@@ -323,7 +323,7 @@ export function SetupModal({
               Un Fantasma en el Sistema
             </a>{' '}
             ·{' '}
-            <a className="text-cyan-300 hover:underline" href="https://github.com/unfantasmaenelsistema/CIBERPOLY" target="_blank" rel="noopener">
+            <a className="text-cyan-300 hover:underline" href="https://github.com/unfantasmaenelsistema/GhostBunker" target="_blank" rel="noopener">
               Código
             </a>
           </span>

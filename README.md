@@ -3,9 +3,9 @@
     <img src="./public/logo.png" alt="Logo de Un Fantasma en el Sistema" width="96" />
   </a>
 
-# CIBERPOLY
+# GhostBunker
 
-**[▶ Abrir CIBERPOLY](https://unfantasmaenelsistema.github.io/CIBERPOLY/)**
+**[▶ Abrir GhostBunker](https://unfantasmaenelsistema.github.io/GhostBunker/)**
 </div>
 
 Juego de mesa de ciberseguridad para el aula. De dos a seis jugadores (personas o CPU) comparten pantalla, compran infraestructura, la refuerzan y sobreviven a incidentes y auditorías. Funciona en el navegador, **sin cuentas, sin servidor y sin instalar nada**.
@@ -26,11 +26,11 @@ Proyecto de [Un Fantasma en el Sistema](https://www.unfantasmaenelsistema.com/).
 
 ## Reglas básicas
 
-- Se empieza con 1.500 ₿ (CiberCréditos) y se cobran 200 ₿ al pasar por SALIDA.
+- Se empieza con 2.000 ₿ (CiberCréditos) y se cobran 240 ₿ al pasar por SALIDA.
 - Una propiedad libre se compra o se subasta entre todos.
 - Con un grupo de color completo se instalan Nodos y, después, un Búnker. Se construye y se vende de forma uniforme.
 - Se puede hipotecar, deshipotecar e intercambiar propiedades. Un trato entre personas necesita que la otra acepte.
-- De Cuarentena se sale con dobles, pagando 50 ₿ o con una carta Exploit 0-Day.
+- De Cuarentena se sale con dobles, pagando 80 ₿ o con una carta Exploit 0-Day.
 - La partida acaba cuando queda un solo jugador solvente o al llegar al **límite de rondas** (10, 20 o 30), y entonces gana el mayor patrimonio. Para una clase conviene poner límite.
 
 Mientras alguien lee una ficha o el glosario, la CPU espera. La partida se guarda sola y se retoma en el mismo punto. La tecla `M` silencia el sonido y `Esc` cierra las ventanas.
@@ -70,4 +70,4 @@ Cada cambio en `main` pasa las pruebas y se publica en GitHub Pages.
 
 ## Licencia
 
-Código bajo licencia [MIT](./LICENSE). CIBERPOLY es un proyecto educativo independiente, sin relación con los fabricantes de otros juegos de mesa.
+Código bajo licencia [MIT](./LICENSE). GhostBunker es un proyecto educativo independiente, sin relación con los fabricantes de otros juegos de mesa.

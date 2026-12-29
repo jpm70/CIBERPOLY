@@ -11,14 +11,14 @@ export type TileType =
   | 'go_to_jail';
 
 export type ColorGroup =
-  | 'brown'
-  | 'lightblue'
-  | 'pink'
-  | 'orange'
-  | 'red'
-  | 'yellow'
-  | 'green'
-  | 'darkblue';
+  | 'home'
+  | 'web'
+  | 'perimeter'
+  | 'identity'
+  | 'platform'
+  | 'soc'
+  | 'critical'
+  | 'core';
 
 export type TokenId =
   | 'lock'
@@ -136,7 +136,7 @@ export interface MoveState {
   /** Casillas que faltan; negativo = retroceder */
   remaining: number;
   doubleBackbone?: boolean;
-  forceService10x?: boolean;
+  forceServiceMax?: boolean;
 }
 
 export type QuizContext = 'buy' | 'debt';
