@@ -3,16 +3,16 @@ import { Bot, Play, RotateCcw, User, Minus, Plus } from 'lucide-react';
 import { PLAYER_COLORS, TOKEN_OPTIONS } from '../game/boardData';
 import { EDUCATION_DIFFICULTY_META } from '../game/educationData';
 import { EducationDifficulty, GameSettings, PlayerSetupConfig, TokenId } from '../game/types';
-import { CiberpolyLogo, TokenIcon } from './Icons';
+import { GhostBunkerLogo, TokenIcon } from './Icons';
 
 interface SetupModalProps {
-  hasSavedGame: boolean;
   savedSummary?: string;
   onStartGame: (configs: PlayerSetupConfig[], settings: GameSettings) => void;
   onContinueGame: () => void;
 }
 
-const DEFAULT_NAMES = ['Ana', 'Carlos (IA)', 'Elena (IA)', 'Marcos (IA)', 'Sofía (IA)', 'Diego (IA)'];
+const DEFAULT_NAMES = ['Ana', 'Carlos', 'Elena', 'Marcos', 'Sofía', 'Diego'];
+const ROUND_OPTIONS = [10, 20, 30, 0];
 
 function buildDefaultPlayers(count: number): PlayerSetupConfig[] {
   return Array.from({ length: count }).map((_, i) => ({
@@ -25,7 +25,6 @@ function buildDefaultPlayers(count: number): PlayerSetupConfig[] {
 }
 
 export function SetupModal({
-  hasSavedGame,
   savedSummary,
   onStartGame,
   onContinueGame,
@@ -34,6 +33,7 @@ export function SetupModal({
   const [freeParkingPool, setFreeParkingPool] = useState(true);
   const [quizEnabled, setQuizEnabled] = useState(true);
   const [educationDifficulty, setEducationDifficulty] = useState<EducationDifficulty>('basico');
+  const [roundLimit, setRoundLimit] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const adjustCount = (delta: number) => {
@@ -85,13 +85,13 @@ export function SetupModal({
       return;
     }
     const clean = players.map((p) => ({ ...p, name: p.name.trim() }));
-    onStartGame(clean, { freeParkingPool, quizEnabled, educationDifficulty });
+    onStartGame(clean, { freeParkingPool, quizEnabled, educationDifficulty, roundLimit });
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A') return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         handleSubmit();
@@ -106,22 +106,22 @@ export function SetupModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#050811]/80"
       role="dialog"
       aria-modal="true"
-      aria-label="Configurar nueva partida de CIBERPOLY"
+      aria-label="Configurar nueva partida de GhostBunker"
     >
       <div className="animate-modal-in w-full max-w-2xl bg-[#0c1425] border border-[#2b3c5f] rounded-lg shadow-[0_28px_80px_rgba(0,0,0,0.85)] overflow-hidden">
-        <div className="flex flex-col items-center justify-center pt-6 pb-4 px-6 border-b border-[#1d2b47] bg-[#0a101f]">
-          <CiberpolyLogo />
+        <div className="flex flex-col items-center justify-center pt-4 pb-3 sm:pt-6 sm:pb-4 px-6 border-b border-[#1d2b47] bg-[#0a101f]">
+          <GhostBunkerLogo />
           <p className="mt-3 text-sm text-slate-300 text-center max-w-md">
-            Domina la infraestructura digital crítica en un tablero clásico de 40 casillas con subastas, Nodos y Búnkers, hipotecas y negociaciones.
+            Domina la infraestructura digital crítica en un tablero de 40 casillas con subastas, Nodos y Búnkers, hipotecas y negociaciones.
           </p>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5 max-h-[68vh] overflow-y-auto thin-scroll">
-          {hasSavedGame && (
+        <div className="p-5 sm:p-6 space-y-5 max-h-[calc(100dvh-340px)] sm:max-h-[calc(100dvh-280px)] overflow-y-auto thin-scroll">
+          {savedSummary && (
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-md bg-[#112038] border border-cyan-500/40">
               <div className="text-sm">
                 <p className="font-semibold text-cyan-200">Partida guardada encontrada</p>
-                {savedSummary && <p className="text-xs text-slate-300 mt-0.5">{savedSummary}</p>}
+                <p className="text-xs text-slate-300 mt-0.5">{savedSummary}</p>
               </div>
               <button
                 type="button"
@@ -174,6 +174,26 @@ export function SetupModal({
             </label>
           </div>
 
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+            <label className="flex items-center gap-3 text-sm font-medium text-slate-200">
+              Duración
+              <select
+                value={roundLimit}
+                onChange={(e) => setRoundLimit(Number(e.target.value))}
+                className="px-2.5 py-1.5 text-sm rounded-md bg-[#070d1a] border border-[#24324f] text-slate-100 focus:outline-none focus:border-cyan-400"
+              >
+                {ROUND_OPTIONS.map((n) => (
+                  <option key={n} value={n}>
+                    {n > 0 ? `${n} rondas` : 'Partida completa'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="text-xs text-slate-400">
+              {roundLimit > 0 ? 'Gana quien tenga más patrimonio al terminar.' : 'Gana el último jugador solvente. Puede durar varias horas.'}
+            </span>
+          </div>
+
           {/* Educational Mode settings */}
           <div className="p-3.5 rounded-md bg-[#0b1528] border border-[#223456] space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -184,7 +204,7 @@ export function SetupModal({
                   onChange={(e) => setQuizEnabled(e.target.checked)}
                   className="w-4 h-4 rounded accent-cyan-400 cursor-pointer"
                 />
-                <span>Activar Modo Quiz educativo</span>
+                <span>Activar retos de ciberseguridad</span>
               </label>
 
               <div
@@ -297,8 +317,15 @@ export function SetupModal({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#1d2b47] bg-[#0a101f]">
-          <span className="font-mono-num text-xs text-slate-400">
-            Saldo inicial: 1.500 ₿ · 40 casillas
+          <span className="text-xs text-slate-400">
+            Un proyecto de{' '}
+            <a className="text-cyan-300 hover:underline" href="https://www.unfantasmaenelsistema.com/" target="_blank" rel="noopener">
+              Un Fantasma en el Sistema
+            </a>{' '}
+            ·{' '}
+            <a className="text-cyan-300 hover:underline" href="https://github.com/unfantasmaenelsistema/GhostBunker" target="_blank" rel="noopener">
+              Código
+            </a>
           </span>
           <button
             type="button"

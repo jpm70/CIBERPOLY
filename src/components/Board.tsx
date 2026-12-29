@@ -28,12 +28,12 @@ import {
   Wifi,
   Zap,
 } from 'lucide-react';
-import { BOARD_TILES, COLOR_GROUP_META, CURRENCY } from '../game/boardData';
+import { BOARD_TILES, COLOR_GROUP_META, CURRENCY, GO_SALARY } from '../game/boardData';
 import { formatMoney, getTileGridPlacement } from '../game/rules';
 import { FALLBACK_TILE_ART, TILE_ART_BY_ID } from '../game/tileArt';
 import { BoardSide, LogEntry, Player, PropertyState, TileData } from '../game/types';
 import { DicePair } from './Dice';
-import { CiberpolyLogo, TokenIcon } from './Icons';
+import { GhostBunkerLogo, TokenIcon } from './Icons';
 
 interface BoardProps {
   players: Player[];
@@ -56,7 +56,7 @@ function HouseMarkers({ houses, side }: { houses: number; side: BoardSide }) {
     return (
       <span
         className="inline-block w-3 h-2.5 rounded-[2px] bg-red-500 border border-red-200/80 shadow-sm"
-        title="1 Búnker (Hotel)"
+        title="1 Búnker"
       />
     );
   }
@@ -170,9 +170,9 @@ export function Board({
 
   return (
     <div
-      className="ciberpoly-board w-full max-w-[min(860px,calc(100vh-28px))] mx-auto select-none rounded-sm overflow-hidden"
+      className="ghostbunker-board w-full max-w-[min(860px,calc(100vh-28px))] mx-auto select-none rounded-sm overflow-hidden"
       role="region"
-      aria-label="Tablero de CIBERPOLY de 40 casillas"
+      aria-label="Tablero de GhostBunker de 40 casillas"
     >
       {BOARD_TILES.map((tile) => {
         const { row, col, side } = getTileGridPlacement(tile.id);
@@ -212,11 +212,11 @@ export function Board({
               {tile.id === 0 && (
                 <div className="relative z-10 flex flex-col items-center justify-center">
                   <ArrowRight className="w-5 h-5 text-emerald-300 rotate-180 mb-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]" strokeWidth={2.5} />
-                  <span className="font-display font-bold text-[10px] sm:text-xs text-emerald-200 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                  <span className="font-display font-bold text-[8px] sm:text-xs text-emerald-200 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                     SALIDA
                   </span>
-                  <span className="font-mono-num text-[9px] text-emerald-300 mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                    +200 {CURRENCY}
+                  <span className="font-mono-num text-[7px] sm:text-[9px] text-emerald-300 mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                    +{GO_SALARY} {CURRENCY}
                   </span>
                 </div>
               )}
@@ -225,7 +225,7 @@ export function Board({
                 <div className="relative z-10 w-full h-full flex flex-col items-center justify-between p-0.5">
                   <div className="w-[74%] h-[68%] ml-auto mb-auto bg-[#1b1726]/85 border border-amber-500/60 rounded-[2px] flex flex-col items-center justify-center p-0.5 shadow-inner">
                     <Lock className="w-4 h-4 text-amber-300 mb-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]" strokeWidth={2.2} />
-                    <span className="font-display font-bold text-[7.5px] sm:text-[9px] text-amber-100 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                    <span className="font-display font-bold hidden sm:block text-[7.5px] sm:text-[9px] text-amber-100 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                       CUARENTENA
                     </span>
                     {jailInmates.length > 0 && (
@@ -244,7 +244,7 @@ export function Board({
                       </div>
                     )}
                   </div>
-                  <span className="text-[7px] sm:text-[8px] font-medium text-slate-200 leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                  <span className="hidden sm:block text-[7px] sm:text-[8px] font-medium text-slate-200 leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                     Solo de visita
                   </span>
                   {jailVisitors.length > 0 && (
@@ -268,10 +268,10 @@ export function Board({
               {tile.id === 20 && (
                 <div className="relative z-10 flex flex-col items-center justify-center">
                   <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-300 mb-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]" strokeWidth={2.2} />
-                  <span className="font-display font-bold text-[8.5px] sm:text-[10px] text-cyan-100 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                  <span className="font-display font-bold text-[7px] sm:text-[10px] text-cyan-100 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                     ZERO-DAY
                   </span>
-                  <span className="font-display font-bold text-[8.5px] sm:text-[10px] text-cyan-200 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                  <span className="font-display font-bold text-[7px] sm:text-[10px] text-cyan-200 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                     POOL
                   </span>
                   {freeParkingPool && poolMoney > 0 && (
@@ -285,10 +285,10 @@ export function Board({
               {tile.id === 30 && (
                 <div className="relative z-10 flex flex-col items-center justify-center">
                   <Ban className="w-5 h-5 text-rose-300 mb-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]" strokeWidth={2.3} />
-                  <span className="font-display font-bold text-[8px] sm:text-[9.5px] text-rose-200 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                  <span className="font-display font-bold hidden sm:block text-[8px] sm:text-[9.5px] text-rose-200 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                     ¡BANEADO!
                   </span>
-                  <span className="text-[7px] sm:text-[8px] text-slate-200 leading-tight mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                  <span className="hidden sm:block text-[7px] sm:text-[8px] text-slate-200 leading-tight mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                     Ve a Cuarentena
                   </span>
                 </div>
@@ -314,7 +314,7 @@ export function Board({
           );
         }
 
-        // Standard perimeter tiles with inward-facing Monopoly color band
+        // Standard perimeter tiles with inward-facing color band
         const flexDir =
           side === 'bottom'
             ? 'flex-col'
@@ -352,7 +352,7 @@ export function Board({
               aria-hidden="true"
             />
 
-            {/* Classic Monopoly Color Strip facing inward */}
+            {/* Color strip facing inward */}
             {groupColor && (
               <div
                 className={`relative z-10 ${barClass} flex items-center justify-center shrink-0 shadow-sm`}
@@ -373,7 +373,7 @@ export function Board({
               </div>
 
               <span
-                className={`font-sans font-semibold text-slate-50 leading-[1.04] line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
+                className={`hidden sm:[display:-webkit-box] font-sans font-semibold text-slate-50 leading-[1.04] line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
                   isSideVertical
                     ? 'text-[7px] sm:text-[8px] px-0.5'
                     : 'text-[7px] sm:text-[8.5px] px-0.5'
@@ -440,10 +440,10 @@ export function Board({
         );
       })}
 
-      {/* Center Court of the Monopoly Board */}
-      <div className="ciberpoly-center flex flex-col justify-between p-3 sm:p-5 overflow-hidden">
+      {/* Centro del tablero */}
+      <div className="ghostbunker-center flex flex-col justify-between p-3 sm:p-5 overflow-hidden">
         {/* Top Row: Two classic tilted card decks */}
-        <div className="flex items-start justify-between gap-2">
+        <div className="hidden sm:flex items-start justify-between gap-2">
           <div className="group relative w-[112px] sm:w-[144px] -rotate-2">
             <div className="absolute inset-0 translate-x-1 translate-y-1 bg-[#29170f] border border-amber-500/30 rounded-md" />
             <div className="relative bg-[#1d1412] border border-amber-500/60 rounded-md px-2.5 py-2 sm:py-3 text-center shadow-lg">
@@ -453,7 +453,7 @@ export function Board({
                   INCIDENTE
                 </span>
               </div>
-              <span className="font-mono-num text-[9px] text-amber-200/70">16 cartas · Suerte</span>
+              <span className="font-mono-num text-[9px] text-amber-200/70">16 cartas</span>
             </div>
           </div>
 
@@ -466,14 +466,14 @@ export function Board({
                   AUDITORÍA
                 </span>
               </div>
-              <span className="font-mono-num text-[9px] text-cyan-200/70">16 cartas · Comunidad</span>
+              <span className="font-mono-num text-[9px] text-cyan-200/70">16 cartas</span>
             </div>
           </div>
         </div>
 
         {/* Center Logo + Dice + Optional Pool */}
-        <div className="flex flex-col items-center justify-center gap-3 my-auto">
-          <CiberpolyLogo />
+        <div className="flex flex-col items-center justify-center gap-1.5 sm:gap-3 my-auto">
+          <GhostBunkerLogo className="scale-75 sm:scale-100 -my-2 sm:my-0" />
 
           <DicePair dice={dice} rolling={diceRolling} hasRolled={hasRolled} />
 
@@ -487,7 +487,7 @@ export function Board({
         </div>
 
         {/* Bottom Compact Event Log */}
-        <div className="bg-[#080e1a]/90 border border-[#1f2d47] rounded-md px-3 py-2 max-h-[112px] sm:max-h-[132px] overflow-y-auto thin-scroll">
+        <div className="bg-[#080e1a]/90 border border-[#1f2d47] rounded-md px-3 py-2 max-h-[84px] sm:max-h-[132px] overflow-y-auto thin-scroll">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[10px] font-semibold text-slate-400 tracking-wide">
               Registro de eventos

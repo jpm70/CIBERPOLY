@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, ShieldCheck, AlertTriangle, X } from 'lucide-react';
-import { BOARD_TILES, COLOR_GROUP_META, CURRENCY } from '../game/boardData';
+import { BACKBONE_RENTS, BOARD_TILES, COLOR_GROUP_META, CURRENCY, SERVICE_MULTIPLIERS } from '../game/boardData';
 import { TILE_EDUCATION } from '../game/educationData';
 import { formatMoney, getMortgageValue, getUnmortgageCost } from '../game/rules';
 import { FALLBACK_TILE_ART, TILE_ART_BY_ID } from '../game/tileArt';
@@ -50,12 +50,12 @@ export function TitleDeedModal({
         className="animate-modal-in w-full max-w-[340px] bg-[#0e172a] border-2 border-[#2e4166] rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.8)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Card header styled like an authentic Monopoly Title Deed with subtle background art */}
+        {/* Cabecera con el color del grupo y arte de fondo */}
         <div
           className="relative px-4 py-5 text-center border-b border-white/15 overflow-hidden"
           style={{
             backgroundColor: groupMeta ? groupMeta.hex : '#17233b',
-            color: tile.group === 'yellow' || tile.group === 'lightblue' ? '#0f172a' : '#f8fafc',
+            color: tile.group ? COLOR_GROUP_META[tile.group].ink : '#f8fafc',
           }}
         >
           {(() => {
@@ -73,7 +73,7 @@ export function TitleDeedModal({
                   className="absolute inset-0"
                   style={{
                     background:
-                      tile.group === 'yellow' || tile.group === 'lightblue'
+                      groupMeta?.ink === '#0f172a'
                         ? 'linear-gradient(to bottom, rgba(255,255,255,0.18), rgba(0,0,0,0.08))'
                         : 'linear-gradient(to bottom, rgba(7,11,20,0.18), rgba(7,11,20,0.48))',
                   }}
@@ -182,7 +182,7 @@ export function TitleDeedModal({
                     <span>{formatMoney(tile.rents[0] * 2)}</span>
                   </div>
                   <div className="flex justify-between text-slate-200">
-                    <span className="font-sans">Con 1 Nodo (casa)</span>
+                    <span className="font-sans">Con 1 Nodo</span>
                     <span>{formatMoney(tile.rents[1])}</span>
                   </div>
                   <div className="flex justify-between text-slate-200">
@@ -198,7 +198,7 @@ export function TitleDeedModal({
                     <span>{formatMoney(tile.rents[4])}</span>
                   </div>
                   <div className="flex justify-between text-rose-300 font-semibold pt-1 border-t border-[#1e2c47]">
-                    <span className="font-sans">Con 1 Búnker (hotel)</span>
+                    <span className="font-sans">Con 1 Búnker</span>
                     <span>{formatMoney(tile.rents[5])}</span>
                   </div>
                   {tile.houseCost && (
@@ -212,17 +212,19 @@ export function TitleDeedModal({
 
               {tile.type === 'backbone' && (
                 <div className="space-y-1.5 font-mono-num text-xs text-slate-200">
-                  <div className="flex justify-between"><span className="font-sans">Con 1 Backbone</span><span>25 {CURRENCY}</span></div>
-                  <div className="flex justify-between"><span className="font-sans">Con 2 Backbones</span><span>50 {CURRENCY}</span></div>
-                  <div className="flex justify-between"><span className="font-sans">Con 3 Backbones</span><span>100 {CURRENCY}</span></div>
-                  <div className="flex justify-between"><span className="font-sans">Con 4 Backbones</span><span>200 {CURRENCY}</span></div>
+                  {BACKBONE_RENTS.map((rent, i) => (
+                    <div key={rent} className="flex justify-between">
+                      <span className="font-sans">Con {i + 1} Backbone{i > 0 ? 's' : ''}</span>
+                      <span>{rent} {CURRENCY}</span>
+                    </div>
+                  ))}
                 </div>
               )}
 
               {tile.type === 'service' && (
                 <div className="space-y-1.5 text-xs text-slate-200">
-                  <p>Si posees 1 servicio: alquiler igual a <span className="font-mono-num text-cyan-300 font-semibold">4×</span> la tirada de dados.</p>
-                  <p>Si posees ambos servicios: alquiler igual a <span className="font-mono-num text-cyan-300 font-semibold">10×</span> la tirada de dados.</p>
+                  <p>Si posees 1 servicio: alquiler igual a <span className="font-mono-num text-cyan-300 font-semibold">{SERVICE_MULTIPLIERS.one}×</span> la tirada de dados.</p>
+                  <p>Si posees ambos servicios: alquiler igual a <span className="font-mono-num text-cyan-300 font-semibold">{SERVICE_MULTIPLIERS.both}×</span> la tirada de dados.</p>
                 </div>
               )}
 

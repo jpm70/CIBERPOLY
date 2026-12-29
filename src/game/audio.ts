@@ -6,7 +6,7 @@ class SoundEngine {
 
   constructor() {
     try {
-      const saved = localStorage.getItem('ciberpoly_muted');
+      const saved = localStorage.getItem('ghostbunker_muted');
       if (saved === 'true') this.muted = true;
     } catch {
       // ignore storage restrictions
@@ -20,7 +20,7 @@ class SoundEngine {
   public setMuted(muted: boolean): void {
     this.muted = muted;
     try {
-      localStorage.setItem('ciberpoly_muted', String(muted));
+      localStorage.setItem('ghostbunker_muted', String(muted));
     } catch {
       // ignore
     }

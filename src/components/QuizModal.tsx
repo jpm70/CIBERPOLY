@@ -1,32 +1,22 @@
-import { useState } from 'react';
 import { CheckCircle2, HelpCircle, XCircle } from 'lucide-react';
 import { EDUCATION_DIFFICULTY_META } from '../game/educationData';
-import { QuizQuestion } from '../game/types';
+import { QUIZ_QUESTIONS } from '../game/quizData';
+import { BUY_QUIZ_DISCOUNT_RATE, DEBT_QUIZ_DISCOUNT_RATE } from '../game/rules';
+import { ActiveQuiz } from '../game/types';
 
 interface QuizModalProps {
-  question: QuizQuestion;
-  context: 'buy' | 'debt';
-  discountPercent: number;
-  subjectLabel: string;
-  onComplete: (correct: boolean) => void;
+  quiz: ActiveQuiz;
+  onAnswer: (optionIndex: number) => void;
+  onClose: () => void;
 }
 
-export function QuizModal({
-  question,
-  context,
-  discountPercent,
-  subjectLabel,
-  onComplete,
-}: QuizModalProps) {
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+export function QuizModal({ quiz, onAnswer, onClose }: QuizModalProps) {
+  const question = QUIZ_QUESTIONS.find((q) => q.id === quiz.questionId)!;
+  const { selected: selectedIndex, context, subjectLabel } = quiz;
+  const discountPercent = (context === 'buy' ? BUY_QUIZ_DISCOUNT_RATE : DEBT_QUIZ_DISCOUNT_RATE) * 100;
   const answered = selectedIndex !== null;
-  const isCorrect = answered && selectedIndex === question.correctIndex;
+  const isCorrect = selectedIndex === question.correctIndex;
   const tierMeta = EDUCATION_DIFFICULTY_META[question.difficulty];
-
-  const handleSelect = (idx: number) => {
-    if (answered) return;
-    setSelectedIndex(idx);
-  };
 
   return (
     <div
@@ -35,7 +25,7 @@ export function QuizModal({
       aria-modal="true"
       aria-label={`Reto de ciberseguridad: ${question.topic}`}
     >
-      <div className="animate-modal-in w-full max-w-lg bg-[#0d1628] border border-cyan-500/60 rounded-lg shadow-[0_26px_80px_rgba(0,0,0,0.85)] overflow-hidden">
+      <div className="animate-modal-in w-full max-w-lg max-h-[92vh] overflow-y-auto thin-scroll bg-[#0d1628] border border-cyan-500/60 rounded-lg shadow-[0_26px_80px_rgba(0,0,0,0.85)]">
         <div className="px-5 py-3.5 bg-[#091122] border-b border-[#1f3050] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-cyan-300">
             <HelpCircle className="w-5 h-5 shrink-0" />
@@ -59,7 +49,8 @@ export function QuizModal({
           </h2>
 
           <div className="space-y-2">
-            {question.options.map((option, idx) => {
+            {quiz.order.map((idx, position) => {
+              const option = question.options[idx];
               const isSelected = selectedIndex === idx;
               const isRightOption = idx === question.correctIndex;
               let styleClass =
@@ -80,11 +71,11 @@ export function QuizModal({
                   key={idx}
                   type="button"
                   disabled={answered}
-                  onClick={() => handleSelect(idx)}
+                  onClick={() => onAnswer(idx)}
                   className={`w-full text-left px-3.5 py-2.5 rounded-md border text-sm transition-colors flex items-start gap-2.5 ${styleClass}`}
                 >
                   <span className="font-mono-num text-xs font-bold opacity-80 mt-0.5 shrink-0">
-                    {String.fromCharCode(65 + idx)}.
+                    {String.fromCharCode(65 + position)}.
                   </span>
                   <span className="flex-1 leading-snug">{option}</span>
                   {answered && isRightOption && (
@@ -124,7 +115,8 @@ export function QuizModal({
           {answered && (
             <button
               type="button"
-              onClick={() => onComplete(isCorrect)}
+              onClick={onClose}
+              autoFocus
               className="w-full py-2.5 text-sm font-bold rounded-md bg-cyan-400 text-slate-950 hover:bg-cyan-300 transition-colors cursor-pointer"
             >
               Continuar

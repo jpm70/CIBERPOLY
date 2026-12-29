@@ -11,14 +11,14 @@ export type TileType =
   | 'go_to_jail';
 
 export type ColorGroup =
-  | 'brown'
-  | 'lightblue'
-  | 'pink'
-  | 'orange'
-  | 'red'
-  | 'yellow'
-  | 'green'
-  | 'darkblue';
+  | 'home'
+  | 'web'
+  | 'perimeter'
+  | 'identity'
+  | 'platform'
+  | 'soc'
+  | 'critical'
+  | 'core';
 
 export type TokenId =
   | 'lock'
@@ -123,8 +123,33 @@ export interface PendingDebt {
   debtorId: string;
   creditorId: string | null; // null = bank / zero-day pool
   amount: number;
-  reason: string;
+  /** Qué se está pagando, p. ej. «Alquiler de Nodo Tor a Elena» */
+  concept: string;
   sendToPool?: boolean;
+  /** El importe se reparte entre los demás jugadores activos */
+  payEach?: boolean;
+}
+
+/** Movimiento en curso. Vive en la partida para poder retomarlo al recargar. */
+export interface MoveState {
+  playerId: string;
+  /** Casillas que faltan; negativo = retroceder */
+  remaining: number;
+  doubleBackbone?: boolean;
+  forceServiceMax?: boolean;
+}
+
+export type QuizContext = 'buy' | 'debt';
+
+export interface ActiveQuiz {
+  questionId: string;
+  playerId: string;
+  context: QuizContext;
+  subjectLabel: string;
+  /** Orden en que se muestran las opciones */
+  order: number[];
+  /** Opción elegida (índice original) o null si aún no ha respondido */
+  selected: number | null;
 }
 
 export type TurnPhase =
@@ -152,7 +177,8 @@ export interface QuizAnswerRecord {
   questionId: string;
   topic: string;
   correct: boolean;
-  context: 'buy' | 'debt';
+  context: QuizContext;
+  playerId?: string;
 }
 
 export interface QuizStats {
@@ -166,6 +192,8 @@ export interface GameSettings {
   freeParkingPool: boolean;
   quizEnabled: boolean;
   educationDifficulty: EducationDifficulty;
+  /** Rondas de la partida; 0 = hasta que quede un solo jugador */
+  roundLimit: number;
 }
 
 export interface PlayerSetupConfig {
@@ -186,6 +214,7 @@ export interface GameSnapshot {
   properties: Record<number, PropertyState>;
   currentPlayerIndex: number;
   turnNumber: number;
+  round: number;
   phase: TurnPhase;
   dice: [number, number];
   doublesCount: number;
@@ -197,6 +226,10 @@ export interface GameSnapshot {
   pendingTileId: number | null;
   auction: AuctionState | null;
   debt: PendingDebt | null;
+  move: MoveState | null;
+  /** Casillas pendientes de avanzar al pagar la salida forzosa de Cuarentena */
+  resumeMove: number | null;
+  quiz: ActiveQuiz | null;
   logs: LogEntry[];
   winnerId: string | null;
   nextLogId: number;

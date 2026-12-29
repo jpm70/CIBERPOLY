@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AUDIT_CARDS, BOARD_TILES, GROUP_TILES, INCIDENT_CARDS, STARTING_MONEY } from './boardData';
-import { CARD_LESSONS, GLOSSARY_TERMS, QUIZ_QUESTIONS, TILE_EDUCATION } from './educationData';
+import {
+  AUDIT_CARDS,
+  BACKBONE_RENTS,
+  BOARD_TILES,
+  GO_SALARY,
+  GROUP_TILES,
+  INCIDENT_CARDS,
+  JAIL_BAIL,
+  STARTING_MONEY,
+} from './boardData';
+import { CARD_LESSONS, GLOSSARY_TERMS, TILE_EDUCATION } from './educationData';
+import { QUIZ_QUESTIONS } from './quizData';
 import {
   applyQuizDiscount,
   BUY_QUIZ_DISCOUNT_RATE,
@@ -77,19 +87,19 @@ test('nearest tile search wraps clockwise correctly', () => {
   assert.equal(findNearestTile(22, [12, 28]), 28);
 });
 
-test('rent calculation handles base, monopoly double, houses, backbones, services, and mortgage', () => {
+test('rent calculation handles base, full-group double, houses, backbones, services, and mortgage', () => {
   const props = createInitialProperties();
   // Unowned -> 0
   assert.equal(calculateRent(BOARD_TILES[1], props, 7), 0);
 
-  // Single brown property -> base rent
+  // Single home property -> base rent
   props[1].ownerId = 'p1';
-  assert.equal(calculateRent(BOARD_TILES[1], props, 7), 2);
+  assert.equal(calculateRent(BOARD_TILES[1], props, 7), 7);
 
-  // Full brown monopoly -> double base rent
+  // Full home group -> double base rent
   props[3].ownerId = 'p1';
-  assert.equal(ownsFullGroup('p1', 'brown', props), true);
-  assert.equal(calculateRent(BOARD_TILES[1], props, 7), 4);
+  assert.equal(ownsFullGroup('p1', 'home', props), true);
+  assert.equal(calculateRent(BOARD_TILES[1], props, 7), 14);
 
   // Mortgaged property -> 0 rent
   props[1].mortgaged = true;
@@ -98,26 +108,26 @@ test('rent calculation handles base, monopoly double, houses, backbones, service
 
   // Houses & hotel
   props[1].houses = 2;
-  assert.equal(calculateRent(BOARD_TILES[1], props, 7), 30);
+  assert.equal(calculateRent(BOARD_TILES[1], props, 7), 105);
   props[1].houses = 5;
-  assert.equal(calculateRent(BOARD_TILES[1], props, 7), 250);
+  assert.equal(calculateRent(BOARD_TILES[1], props, 7), 395);
 
-  // Backbones 25 / 50 / 100 / 200
+  // Backbones 30 / 70 / 140 / 260
   props[5].ownerId = 'p2';
-  assert.equal(calculateRent(BOARD_TILES[5], props, 6), 25);
-  assert.equal(calculateRent(BOARD_TILES[5], props, 6, { doubleBackbone: true }), 50);
+  assert.equal(calculateRent(BOARD_TILES[5], props, 6), 30);
+  assert.equal(calculateRent(BOARD_TILES[5], props, 6, { doubleBackbone: true }), 60);
   props[15].ownerId = 'p2';
-  assert.equal(calculateRent(BOARD_TILES[5], props, 6), 50);
+  assert.equal(calculateRent(BOARD_TILES[5], props, 6), 70);
   props[25].ownerId = 'p2';
-  assert.equal(calculateRent(BOARD_TILES[5], props, 6), 100);
+  assert.equal(calculateRent(BOARD_TILES[5], props, 6), 140);
   props[35].ownerId = 'p2';
-  assert.equal(calculateRent(BOARD_TILES[5], props, 6), 200);
+  assert.equal(calculateRent(BOARD_TILES[5], props, 6), 260);
 
-  // Services 4x / 10x dice
+  // Services 5x / 12x dice
   props[12].ownerId = 'p2';
-  assert.equal(calculateRent(BOARD_TILES[12], props, 8), 32);
+  assert.equal(calculateRent(BOARD_TILES[12], props, 8), 40);
   props[28].ownerId = 'p2';
-  assert.equal(calculateRent(BOARD_TILES[12], props, 8), 80);
+  assert.equal(calculateRent(BOARD_TILES[12], props, 8), 96);
 });
 
 test('even-building and even-selling rules are strictly enforced', () => {
@@ -152,10 +162,10 @@ test('even-building and even-selling rules are strictly enforced', () => {
 test('mortgage and unmortgage apply 50% value and 10% interest', () => {
   const [p1] = createInitialPlayers(SAMPLE_SETUP);
   const props = createInitialProperties();
-  props[6].ownerId = p1.id; // price 100 -> mortgage 50 -> unmortgage 55
+  props[6].ownerId = p1.id; // price 130 -> mortgage 65 -> unmortgage 72
   assert.equal(canMortgage(p1.id, 6, props).allowed, true);
   props[6].mortgaged = true;
-  assert.equal(getUnmortgageCost(BOARD_TILES[6]), 55);
+  assert.equal(getUnmortgageCost(BOARD_TILES[6]), 72);
   assert.equal(canUnmortgage(p1, 6, props).allowed, true);
   p1.money = 40;
   assert.equal(canUnmortgage(p1, 6, props).allowed, false);
@@ -164,14 +174,14 @@ test('mortgage and unmortgage apply 50% value and 10% interest', () => {
 test('trade evaluator accepts fair offers and rejects lopsided offers', () => {
   const players = createInitialPlayers(SAMPLE_SETUP);
   const props = createInitialProperties();
-  props[1].ownerId = 'p2'; // Router Doméstico (60)
-  props[39].ownerId = 'p2'; // Búnker Cuántico (400)
+  props[1].ownerId = 'p2'; // Router Doméstico (90)
+  props[39].ownerId = 'p2'; // Búnker Cuántico (540)
 
   const fair = evaluateTradeOffer(
     {
       fromId: 'p1',
       toId: 'p2',
-      offerMoney: 70,
+      offerMoney: 105,
       requestMoney: 0,
       offerProperties: [],
       requestProperties: [1],
@@ -204,14 +214,14 @@ test('net worth and liquidation value calculations are accurate', () => {
   const [p1] = createInitialPlayers(SAMPLE_SETUP);
   const props = createInitialProperties();
   assert.equal(calculateNetWorth(p1, props), STARTING_MONEY);
-  for (const id of GROUP_TILES.brown) {
+  for (const id of GROUP_TILES.home) {
     props[id].ownerId = p1.id;
   }
   props[1].houses = 1;
-  // 1500 cash + 60 + 60 + 50 house
-  assert.equal(calculateNetWorth(p1, props), 1670);
-  // 1500 cash + 30 mortgage + 30 mortgage + 25 half house
-  assert.equal(calculateLiquidationValue(p1, props), 1585);
+  // 2000 cash + 90 + 110 + 60 house
+  assert.equal(calculateNetWorth(p1, props), 2260);
+  // 2000 cash + 45 mortgage + 55 mortgage + 30 half house
+  assert.equal(calculateLiquidationValue(p1, props), 2130);
   assert.equal(formatMoney(1500), '1.500 ₿');
   assert.equal(formatMoney(-200), '−200 ₿');
 });
@@ -232,7 +242,7 @@ test('educational data covers all 40 tiles, all 32 cards, glossary, and 3 quiz d
   const tiers: EducationDifficulty[] = ['basico', 'intermedio', 'avanzado'];
   for (const tier of tiers) {
     const questions = QUIZ_QUESTIONS.filter((q) => q.difficulty === tier);
-    assert.ok(questions.length >= 10, `Expected >= 10 questions for ${tier}`);
+    assert.ok(questions.length >= 20, `Expected >= 20 questions for ${tier}`);
     for (const q of questions) {
       assert.equal(q.options.length, 4);
       assert.ok(q.correctIndex >= 0 && q.correctIndex <= 3);
@@ -277,3 +287,19 @@ test('quiz picker avoids repeats until exhausted, applies discounts, and summari
   assert.deepEqual(summary.reviewTopics, ['Normativa']);
 });
 
+
+test('los textos de casillas y cartas coinciden con las cantidades que se aplican', () => {
+  for (const tile of BOARD_TILES) {
+    if (tile.taxAmount) assert.ok(tile.description?.includes(`${tile.taxAmount} ₿`), tile.name);
+    if (tile.type === 'backbone') assert.ok(tile.description?.includes(BACKBONE_RENTS.join(' / ')), tile.name);
+  }
+  assert.ok(BOARD_TILES[0].description?.includes(`${GO_SALARY} ₿`));
+  assert.ok(BOARD_TILES[10].description?.includes(`${JAIL_BAIL} ₿`));
+  for (const { id, text, effect } of [...INCIDENT_CARDS, ...AUDIT_CARDS]) {
+    if ('amount' in effect) assert.ok(text.includes(`${effect.amount} ₿`), id);
+    if (effect.kind === 'repairs') {
+      assert.ok(text.includes(`${effect.perHouse} ₿`) && text.includes(`${effect.perHotel} ₿`), id);
+    }
+    if (effect.kind === 'move_to' && text.includes('₿')) assert.ok(text.includes(`${GO_SALARY} ₿`), id);
+  }
+});

@@ -117,31 +117,17 @@ export function TokenIcon({
   );
 }
 
-export function CiberpolyLogo({ className = '' }: { className?: string }) {
+export function GhostBunkerLogo({ className = '' }: { className?: string }) {
   return (
     <div className={`inline-flex flex-col items-center select-none ${className}`}>
-      <div className="relative flex items-center gap-2 px-4 py-1.5 bg-[#0a101d] border border-cyan-400/50 shadow-[0_0_24px_rgba(34,211,238,0.16)] -rotate-1">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M12 2.5L4 6.2v5.8c0 4.8 3.4 8.4 8 9.5 4.6-1.1 8-4.7 8-9.5V6.2L12 2.5z"
-            fill="#0e223d"
-            stroke="#22d3ee"
-            strokeWidth="1.8"
-          />
-          <path
-            d="M8.5 11.5L12 8l3.5 3.5M12 8v8"
-            stroke="#22d3ee"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <span className="font-display font-extrabold tracking-[0.14em] text-slate-50 text-xl sm:text-2xl leading-none">
-          CIBERPOLY
+      <div className="relative flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 bg-[#0a101d] border border-cyan-400/50 shadow-[0_0_24px_rgba(34,211,238,0.16)] -rotate-1">
+        <img src="./logo.png" alt="" className="h-9 sm:h-10 w-auto" />
+        <span className="font-display font-extrabold tracking-[0.04em] sm:tracking-[0.14em] text-slate-50 text-lg max-[360px]:text-base sm:text-2xl leading-none">
+          GHOSTBUNKER
         </span>
       </div>
-      <span className="mt-1.5 font-mono-num text-[10px] tracking-[0.26em] uppercase text-cyan-300/80">
-        Edición Ciberseguridad
+      <span className="mt-1.5 font-mono-num text-[10px] tracking-[0.12em] uppercase text-cyan-300/80">
+        Un Fantasma en el Sistema
       </span>
     </div>
   );

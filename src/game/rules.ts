@@ -1,13 +1,15 @@
 import {
   BACKBONE_IDS,
+  BACKBONE_RENTS,
   BOARD_TILES,
+  SERVICE_MULTIPLIERS,
   COLOR_GROUP_META,
   CURRENCY,
   GROUP_TILES,
   SERVICE_IDS,
   STARTING_MONEY,
 } from './boardData';
-import { QUIZ_QUESTIONS } from './educationData';
+import { QUIZ_QUESTIONS } from './quizData';
 import {
   BoardSide,
   ColorGroup,
@@ -163,21 +165,20 @@ export function calculateRent(
   tile: TileData,
   properties: Record<number, PropertyState>,
   diceTotal: number,
-  options?: { doubleBackbone?: boolean; forceService10x?: boolean }
+  options?: { doubleBackbone?: boolean; forceServiceMax?: boolean }
 ): number {
   const state = properties[tile.id];
   if (!state || !state.ownerId || state.mortgaged) return 0;
 
   if (tile.type === 'backbone') {
     const count = countOwnedBackbones(state.ownerId, properties);
-    const ladder = [0, 25, 50, 100, 200];
-    const base = ladder[Math.min(4, Math.max(0, count))];
+    const base = BACKBONE_RENTS[Math.min(4, Math.max(1, count)) - 1];
     return options?.doubleBackbone ? base * 2 : base;
   }
 
   if (tile.type === 'service') {
     const count = countOwnedServices(state.ownerId, properties);
-    const mult = options?.forceService10x || count >= 2 ? 10 : 4;
+    const mult = options?.forceServiceMax || count >= 2 ? SERVICE_MULTIPLIERS.both : SERVICE_MULTIPLIERS.one;
     return Math.max(1, diceTotal) * mult;
   }
 
@@ -368,10 +369,10 @@ export function estimatePropertyValueForPlayer(
     const groupIds = GROUP_TILES[tile.group];
     const ownedCount = groupIds.filter((id) => properties[id]?.ownerId === playerId).length;
     if (asBuyer && ownedCount === groupIds.length - 1) {
-      // Completing a monopoly is huge
+      // Completar un grupo vale mucho más
       value *= 1.65;
     } else if (!asBuyer && ownedCount === groupIds.length) {
-      // Breaking own monopoly is very costly
+      // Romper un grupo propio sale muy caro
       value *= 1.85;
     } else if (ownedCount >= 1) {
       value *= 1.2;
@@ -391,6 +392,41 @@ export function estimatePropertyValueForPlayer(
   return Math.round(value);
 }
 
+/** Motivo por el que un intercambio no puede hacerse, o null si es válido. */
+export function getTradeProblem(
+  offer: TradeOffer,
+  players: Player[],
+  properties: Record<number, PropertyState>
+): string | null {
+  const from = players.find((p) => p.id === offer.fromId);
+  const to = players.find((p) => p.id === offer.toId);
+  if (!from || !to || from === to || from.bankrupt || to.bankrupt) return 'Jugador no encontrado.';
+
+  const amounts = [offer.offerMoney, offer.requestMoney, offer.offerJailCards, offer.requestJailCards];
+  if (amounts.some((n) => !Number.isInteger(n) || n < 0)) return 'Las cantidades no son válidas.';
+  if (amounts.every((n) => n === 0) && !offer.offerProperties.length && !offer.requestProperties.length) {
+    return 'Añade dinero o propiedades al intercambio.';
+  }
+  if (offer.offerMoney > from.money) return `${from.name} no dispone de ${formatMoney(offer.offerMoney)}.`;
+  if (offer.requestMoney > to.money) return `${to.name} no dispone de ${formatMoney(offer.requestMoney)}.`;
+  if (offer.offerJailCards > from.getOutOfJailCards || offer.requestJailCards > to.getOutOfJailCards) {
+    return 'No hay cartas Exploit 0-Day suficientes.';
+  }
+  if (
+    offer.offerProperties.some((id) => properties[id]?.ownerId !== from.id) ||
+    offer.requestProperties.some((id) => properties[id]?.ownerId !== to.id)
+  ) {
+    return 'Alguna propiedad ya ha cambiado de dueño.';
+  }
+  for (const id of [...offer.offerProperties, ...offer.requestProperties]) {
+    const group = BOARD_TILES[id].group;
+    if (group && groupHasAnyHouses(group, properties)) {
+      return 'Vende las mejoras del grupo antes de intercambiar sus propiedades.';
+    }
+  }
+  return null;
+}
+
 export function evaluateTradeOffer(
   offer: TradeOffer,
   players: Player[],
@@ -399,18 +435,8 @@ export function evaluateTradeOffer(
   const target = players.find((p) => p.id === offer.toId);
   if (!target) return { accept: false, scoreDiff: -999, reason: 'Jugador no encontrado.' };
 
-  // Validate no houses on traded properties
-  const allTraded = [...offer.offerProperties, ...offer.requestProperties];
-  for (const id of allTraded) {
-    const tile = BOARD_TILES[id];
-    if (tile?.group && groupHasAnyHouses(tile.group, properties)) {
-      return {
-        accept: false,
-        scoreDiff: -999,
-        reason: 'No se pueden intercambiar propiedades de un grupo con mejoras construidas.',
-      };
-    }
-  }
+  const invalid = getTradeProblem(offer, players, properties);
+  if (invalid) return { accept: false, scoreDiff: -999, reason: invalid };
 
   // Value received by target vs value given up by target
   let incoming = offer.offerMoney + offer.offerJailCards * 45;
@@ -421,17 +447,17 @@ export function evaluateTradeOffer(
   let outgoing = offer.requestMoney + offer.requestJailCards * 50;
   for (const id of offer.requestProperties) {
     outgoing += estimatePropertyValueForPlayer(id, target.id, properties, false);
+    // Entregar la pieza que completa el grupo del rival se cobra aparte
+    const group = BOARD_TILES[id].group;
+    const completesGroup =
+      group &&
+      GROUP_TILES[group].every(
+        (g) => properties[g]?.ownerId === offer.fromId || offer.requestProperties.includes(g)
+      );
+    if (completesGroup) outgoing += BOARD_TILES[id].price ?? 0;
   }
 
   const scoreDiff = Math.round(incoming - outgoing);
-
-  if (offer.requestMoney > target.money) {
-    return {
-      accept: false,
-      scoreDiff,
-      reason: `${target.name} no dispone de ${formatMoney(offer.requestMoney)}.`,
-    };
-  }
 
   // Bot accepts if incoming value is at least 95% of outgoing (or >= -15 if mostly cash-fair)
   const threshold = Math.max(-15, -outgoing * 0.05);
@@ -458,8 +484,8 @@ export function getBotMaxAuctionBid(
   const tile = BOARD_TILES[tileId];
   if (!tile || !tile.price) return 0;
   const strategic = estimatePropertyValueForPlayer(tileId, bot.id, properties, true);
-  // Keep a small liquidity reserve unless completing monopoly
-  const reserve = strategic > tile.price * 1.4 ? 60 : 150;
+  // Keep a small liquidity reserve unless completing a color group
+  const reserve = strategic > tile.price * 1.4 ? 80 : 200;
   const affordable = Math.max(0, bot.money - reserve);
   return Math.min(affordable, Math.round(strategic * 1.05));
 }
@@ -472,7 +498,7 @@ export function shouldBotBuyProperty(
   const tile = BOARD_TILES[tileId];
   if (!tile || !tile.price || bot.money < tile.price) return false;
   const remaining = bot.money - tile.price;
-  if (remaining >= 120) return true;
+  if (remaining >= 160) return true;
   if (tile.group) {
     const groupIds = GROUP_TILES[tile.group];
     const owned = groupIds.filter((id) => properties[id]?.ownerId === bot.id).length;

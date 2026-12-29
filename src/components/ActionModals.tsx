@@ -28,6 +28,7 @@ export function BuyPropertyModal({
   onStartQuiz,
   onBuy,
   onAuction,
+  onOpenManage,
 }: {
   tileId: number;
   player: Player;
@@ -36,6 +37,7 @@ export function BuyPropertyModal({
   onStartQuiz?: () => void;
   onBuy: () => void;
   onAuction: () => void;
+  onOpenManage: () => void;
 }) {
   const tile = BOARD_TILES[tileId];
   const basePrice = tile.price ?? 0;
@@ -55,7 +57,7 @@ export function BuyPropertyModal({
           className="px-5 py-3.5 text-center border-b border-white/10"
           style={{
             backgroundColor: groupMeta ? groupMeta.hex : '#17233b',
-            color: tile.group === 'yellow' || tile.group === 'lightblue' ? '#0f172a' : '#f8fafc',
+            color: tile.group ? COLOR_GROUP_META[tile.group].ink : '#f8fafc',
           }}
         >
           <p className="text-[11px] font-semibold uppercase tracking-wider opacity-85">
@@ -92,7 +94,7 @@ export function BuyPropertyModal({
           {tile.rents && (
             <div className="flex items-center justify-between text-xs text-slate-300 pt-2 border-t border-[#1e2d48]">
               <span>Alquiler base</span>
-              <span className="font-mono-num">{formatMoney(tile.rents[0])} · {formatMoney(tile.rents[0] * 2)} monopolio</span>
+              <span className="font-mono-num">{formatMoney(tile.rents[0])} · {formatMoney(tile.rents[0] * 2)} con el grupo</span>
             </div>
           )}
 
@@ -104,6 +106,16 @@ export function BuyPropertyModal({
             >
               <HelpCircle className="w-4 h-4 shrink-0" />
               Responder reto (−20% de descuento)
+            </button>
+          )}
+
+          {!canAfford && (
+            <button
+              type="button"
+              onClick={onOpenManage}
+              className="w-full px-3 py-2 text-xs font-semibold rounded-md bg-[#16233d] border border-[#2a3d63] text-slate-100 hover:bg-[#1e3054] cursor-pointer"
+            >
+              Hipotecar o vender para reunir dinero
             </button>
           )}
 
@@ -149,11 +161,11 @@ export function AuctionModal({
     ? players.find((p) => p.id === auction.highestBidderId)
     : null;
   const minBid = auction.highestBid + 10;
-  const [customBid, setCustomBid] = useState(minBid);
+  const [customBid, setCustomBid] = useState(String(minBid));
 
-  const effectiveBid = Math.max(minBid, customBid);
+  const bid = Number(customBid);
   const isHumanTurn = currentBidder && !currentBidder.isBot;
-  const canAffordMin = currentBidder ? currentBidder.money >= minBid : false;
+  const bidIsValid = Number.isInteger(bid) && bid >= minBid && bid <= (currentBidder?.money ?? 0);
   const groupMeta = tile.group ? COLOR_GROUP_META[tile.group] : undefined;
 
   return (
@@ -163,12 +175,12 @@ export function AuctionModal({
       aria-modal="true"
       aria-label={`Subasta de ${tile.name}`}
     >
-      <div className="animate-modal-in w-full max-w-md bg-[#0e172a] border border-amber-500/50 rounded-lg shadow-2xl overflow-hidden">
+      <div className="w-full max-w-md bg-[#0e172a] border border-amber-500/50 rounded-lg shadow-2xl overflow-hidden">
         <div
           className="px-5 py-3 text-center border-b border-white/10"
           style={{
             backgroundColor: groupMeta ? groupMeta.hex : '#1f2d47',
-            color: tile.group === 'yellow' || tile.group === 'lightblue' ? '#0f172a' : '#f8fafc',
+            color: tile.group ? COLOR_GROUP_META[tile.group].ink : '#f8fafc',
           }}
         >
           <p className="text-[11px] font-semibold uppercase tracking-wider opacity-90 flex items-center justify-center gap-1.5">
@@ -233,16 +245,16 @@ export function AuctionModal({
                   type="number"
                   min={minBid}
                   max={currentBidder.money}
-                  step={10}
-                  value={effectiveBid}
-                  onChange={(e) => setCustomBid(Number(e.target.value))}
+                  value={customBid}
+                  onChange={(e) => setCustomBid(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && bidIsValid && onBid(bid)}
                   aria-label="Cantidad de puja personalizada"
-                  className="flex-1 px-3 py-2 font-mono-num text-sm rounded bg-[#070d1a] border border-[#263654] text-white"
+                  className="flex-1 min-w-0 px-3 py-2 font-mono-num text-sm rounded bg-[#070d1a] border border-[#263654] text-white"
                 />
                 <button
                   type="button"
-                  disabled={!canAffordMin || effectiveBid > currentBidder.money}
-                  onClick={() => onBid(effectiveBid)}
+                  disabled={!bidIsValid}
+                  onClick={() => onBid(bid)}
                   className="px-4 py-2 text-sm font-bold rounded bg-emerald-400 text-slate-950 hover:bg-emerald-300 disabled:opacity-35 cursor-pointer whitespace-nowrap"
                 >
                   Pujar
@@ -388,7 +400,7 @@ export function DebtModal({
         </div>
 
         <div className="p-5 space-y-3 text-sm">
-          <p className="text-slate-200">{debt.reason}</p>
+          <p className="text-slate-200">{debt.concept}</p>
           <div className="bg-[#0d0a12] border border-[#3a2232] rounded p-3 space-y-1.5 font-mono-num">
             <div className="flex justify-between">
               <span className="font-sans text-slate-400">Importe</span>
@@ -402,7 +414,7 @@ export function DebtModal({
             </div>
             <div className="flex justify-between text-xs">
               <span className="font-sans text-slate-400">Acreedor</span>
-              <span className="font-sans text-slate-200">{creditor ? creditor.name : 'Banco'}</span>
+              <span className="font-sans text-slate-200">{creditor ? creditor.name : debt.payEach ? 'Los demás jugadores' : 'Banco'}</span>
             </div>
           </div>
 
@@ -455,7 +467,7 @@ export function VictoryModal({
   winner,
   players,
   properties,
-  turnNumber,
+  round,
   quizStats,
   educationDifficulty,
   onNewGame,
@@ -463,7 +475,7 @@ export function VictoryModal({
   winner: Player;
   players: Player[];
   properties: Record<number, PropertyState>;
-  turnNumber: number;
+  round: number;
   quizStats: QuizStats;
   educationDifficulty: EducationDifficulty;
   onNewGame: () => void;
@@ -473,6 +485,12 @@ export function VictoryModal({
     return calculateNetWorth(b, properties) - calculateNetWorth(a, properties);
   });
   const learning = summarizeQuizStats(quizStats);
+  const byPlayer = players
+    .map((p) => {
+      const answers = quizStats.history.filter((r) => r.playerId === p.id);
+      return { ...p, answered: answers.length, right: answers.filter((r) => r.correct).length };
+    })
+    .filter((p) => p.answered > 0);
 
   return (
     <div
@@ -491,7 +509,7 @@ export function VictoryModal({
             ¡{winner.name} gana!
           </h2>
           <p className="font-mono-num text-xs text-slate-400 mt-1">
-            {turnNumber} turnos · Patrimonio {formatMoney(calculateNetWorth(winner, properties))}
+            {round} rondas · Patrimonio {formatMoney(calculateNetWorth(winner, properties))}
           </p>
         </div>
 
@@ -543,6 +561,19 @@ export function VictoryModal({
                     <span className="font-sans text-[10px] text-slate-400">Fallos</span>
                   </div>
                 </div>
+
+                {byPlayer.length > 1 && (
+                  <ul className="space-y-1 text-slate-300">
+                    {byPlayer.map((p) => (
+                      <li key={p.id} className="flex justify-between gap-2">
+                        <span className="truncate">{p.name}</span>
+                        <span className="font-mono-num shrink-0">
+                          {p.right} de {p.answered}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
                 {learning.masteredTopics.length > 0 && (
                   <p className="text-slate-300 leading-relaxed">
