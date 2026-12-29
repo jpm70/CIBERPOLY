@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AUDIT_CARDS, BOARD_TILES, GROUP_TILES, INCIDENT_CARDS, STARTING_MONEY } from './boardData';
-import { CARD_LESSONS, GLOSSARY_TERMS, QUIZ_QUESTIONS, TILE_EDUCATION } from './educationData';
+import { CARD_LESSONS, GLOSSARY_TERMS, TILE_EDUCATION } from './educationData';
+import { QUIZ_QUESTIONS } from './quizData';
 import {
   applyQuizDiscount,
   BUY_QUIZ_DISCOUNT_RATE,
@@ -77,7 +78,7 @@ test('nearest tile search wraps clockwise correctly', () => {
   assert.equal(findNearestTile(22, [12, 28]), 28);
 });
 
-test('rent calculation handles base, monopoly double, houses, backbones, services, and mortgage', () => {
+test('rent calculation handles base, full-group double, houses, backbones, services, and mortgage', () => {
   const props = createInitialProperties();
   // Unowned -> 0
   assert.equal(calculateRent(BOARD_TILES[1], props, 7), 0);
@@ -86,7 +87,7 @@ test('rent calculation handles base, monopoly double, houses, backbones, service
   props[1].ownerId = 'p1';
   assert.equal(calculateRent(BOARD_TILES[1], props, 7), 2);
 
-  // Full brown monopoly -> double base rent
+  // Full brown group -> double base rent
   props[3].ownerId = 'p1';
   assert.equal(ownsFullGroup('p1', 'brown', props), true);
   assert.equal(calculateRent(BOARD_TILES[1], props, 7), 4);
@@ -232,7 +233,7 @@ test('educational data covers all 40 tiles, all 32 cards, glossary, and 3 quiz d
   const tiers: EducationDifficulty[] = ['basico', 'intermedio', 'avanzado'];
   for (const tier of tiers) {
     const questions = QUIZ_QUESTIONS.filter((q) => q.difficulty === tier);
-    assert.ok(questions.length >= 10, `Expected >= 10 questions for ${tier}`);
+    assert.ok(questions.length >= 20, `Expected >= 20 questions for ${tier}`);
     for (const q of questions) {
       assert.equal(q.options.length, 4);
       assert.ok(q.correctIndex >= 0 && q.correctIndex <= 3);

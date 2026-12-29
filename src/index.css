@@ -34,7 +34,7 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Authentic 11x11 Monopoly Board Grid */
+/* Cuadrícula de 11x11 */
 .ciberpoly-board {
   display: grid;
   grid-template-columns: 1.55fr repeat(9, 1fr) 1.55fr;

@@ -1,9 +1,9 @@
-import tileBgAlert from '../assets/images/tile_bg_alert_1798384876622.jpg';
-import tileBgAudit from '../assets/images/tile_bg_audit_1798384879372.jpg';
-import tileBgInfra from '../assets/images/tile_bg_infra_1798384875997.jpg';
-import tileBgNetwork from '../assets/images/tile_bg_network_1798384874793.jpg';
-import tileBgSecurity from '../assets/images/tile_bg_security_1798384876509.jpg';
-import tileBgServers from '../assets/images/tile_bg_servers_1798384876273.jpg';
+import tileBgAlert from '../assets/images/tile_bg_alert.webp';
+import tileBgAudit from '../assets/images/tile_bg_audit.webp';
+import tileBgInfra from '../assets/images/tile_bg_infra.webp';
+import tileBgNetwork from '../assets/images/tile_bg_network.webp';
+import tileBgSecurity from '../assets/images/tile_bg_security.webp';
+import tileBgServers from '../assets/images/tile_bg_servers.webp';
 
 export interface TileArtConfig {
   image: string;

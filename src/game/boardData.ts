@@ -63,7 +63,7 @@ export const BOARD_TILES: TileData[] = [
     name: 'AUDITORÍA',
     shortName: 'AUDITORÍA',
     type: 'audit',
-    description: 'Roba una carta del mazo de Auditoría (Caja de Comunidad).',
+    description: 'Roba una carta del mazo de Auditoría.',
   },
   {
     id: 3,
@@ -109,7 +109,7 @@ export const BOARD_TILES: TileData[] = [
     name: 'INCIDENTE',
     shortName: 'INCIDENTE',
     type: 'incident',
-    description: 'Roba una carta del mazo de Incidente (Suerte).',
+    description: 'Roba una carta del mazo de Incidente.',
   },
   {
     id: 8,
@@ -207,7 +207,7 @@ export const BOARD_TILES: TileData[] = [
     name: 'AUDITORÍA',
     shortName: 'AUDITORÍA',
     type: 'audit',
-    description: 'Roba una carta del mazo de Auditoría (Caja de Comunidad).',
+    description: 'Roba una carta del mazo de Auditoría.',
   },
   {
     id: 18,
@@ -236,7 +236,7 @@ export const BOARD_TILES: TileData[] = [
     name: 'ZERO-DAY POOL',
     shortName: 'ZERO-DAY POOL',
     type: 'parking',
-    description: 'Parking Gratuito. Si el bote está activo, cobras todas las multas acumuladas.',
+    description: 'Casilla de descanso. Si el bote está activo, cobras todas las multas acumuladas.',
   },
   {
     id: 21,
@@ -254,7 +254,7 @@ export const BOARD_TILES: TileData[] = [
     name: 'INCIDENTE',
     shortName: 'INCIDENTE',
     type: 'incident',
-    description: 'Roba una carta del mazo de Incidente (Suerte).',
+    description: 'Roba una carta del mazo de Incidente.',
   },
   {
     id: 23,
@@ -363,7 +363,7 @@ export const BOARD_TILES: TileData[] = [
     name: 'AUDITORÍA',
     shortName: 'AUDITORÍA',
     type: 'audit',
-    description: 'Roba una carta del mazo de Auditoría (Caja de Comunidad).',
+    description: 'Roba una carta del mazo de Auditoría.',
   },
   {
     id: 34,
@@ -378,8 +378,8 @@ export const BOARD_TILES: TileData[] = [
   },
   {
     id: 35,
-    name: 'Enlace Starlink',
-    shortName: 'Enlace Starlink',
+    name: 'Constelación LEO',
+    shortName: 'Constelación LEO',
     type: 'backbone',
     price: 200,
     mortgageValue: 100,
@@ -390,7 +390,7 @@ export const BOARD_TILES: TileData[] = [
     name: 'INCIDENTE',
     shortName: 'INCIDENTE',
     type: 'incident',
-    description: 'Roba una carta del mazo de Incidente (Suerte).',
+    description: 'Roba una carta del mazo de Incidente.',
   },
   {
     id: 37,
@@ -405,11 +405,11 @@ export const BOARD_TILES: TileData[] = [
   },
   {
     id: 38,
-    name: 'RESCATE RANSOMWARE',
+    name: 'ATAQUE RANSOMWARE',
     shortName: 'RANSOMWARE',
     type: 'tax',
     taxAmount: 100,
-    description: 'Ataque de cifrado: paga 100 ₿ de rescate.',
+    description: 'Restaurar los sistemas desde las copias te cuesta 100 ₿.',
   },
   {
     id: 39,
@@ -499,7 +499,7 @@ export const INCIDENT_CARDS: GameCard[] = [
     id: 'inc-11',
     deck: 'incident',
     title: 'Inyección SQL en el Portal',
-    text: 'Recompensa por parchear antes del exploit: cobra 50 ₿ de dividendos.',
+    text: 'Recompensa por parchear antes del exploit: cobra 50 ₿.',
     effect: { kind: 'collect', amount: 50 },
   },
   {
@@ -520,7 +520,7 @@ export const INCIDENT_CARDS: GameCard[] = [
     id: 'inc-14',
     deck: 'incident',
     title: 'Consultoría Red Team',
-    text: 'Has sido contratado para liderar la defensa. Paga 50 ₿ a cada jugador activo por sus servicios.',
+    text: 'Contratas a los demás operadores para que simulen un ataque. Paga 50 ₿ a cada jugador.',
     effect: { kind: 'pay_each', amount: 50 },
   },
   {

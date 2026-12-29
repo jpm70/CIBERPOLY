@@ -50,7 +50,7 @@ export function TitleDeedModal({
         className="animate-modal-in w-full max-w-[340px] bg-[#0e172a] border-2 border-[#2e4166] rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.8)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Card header styled like an authentic Monopoly Title Deed with subtle background art */}
+        {/* Cabecera con el color del grupo y arte de fondo */}
         <div
           className="relative px-4 py-5 text-center border-b border-white/15 overflow-hidden"
           style={{
@@ -182,7 +182,7 @@ export function TitleDeedModal({
                     <span>{formatMoney(tile.rents[0] * 2)}</span>
                   </div>
                   <div className="flex justify-between text-slate-200">
-                    <span className="font-sans">Con 1 Nodo (casa)</span>
+                    <span className="font-sans">Con 1 Nodo</span>
                     <span>{formatMoney(tile.rents[1])}</span>
                   </div>
                   <div className="flex justify-between text-slate-200">
@@ -198,7 +198,7 @@ export function TitleDeedModal({
                     <span>{formatMoney(tile.rents[4])}</span>
                   </div>
                   <div className="flex justify-between text-rose-300 font-semibold pt-1 border-t border-[#1e2c47]">
-                    <span className="font-sans">Con 1 Búnker (hotel)</span>
+                    <span className="font-sans">Con 1 Búnker</span>
                     <span>{formatMoney(tile.rents[5])}</span>
                   </div>
                   {tile.houseCost && (

@@ -20,6 +20,8 @@ interface HudPanelProps {
   properties: Record<number, PropertyState>;
   currentPlayer: Player;
   turnNumber: number;
+  round: number;
+  roundLimit: number;
   phase: TurnPhase;
   hasRolledThisTurn: boolean;
   doublesCount: number;
@@ -41,6 +43,8 @@ export function HudPanel({
   properties,
   currentPlayer,
   turnNumber,
+  round,
+  roundLimit,
   phase,
   hasRolledThisTurn,
   doublesCount,
@@ -71,7 +75,7 @@ export function HudPanel({
       <div className="flex items-center justify-between border-b border-[#1d2b45] pb-2.5">
         <div>
           <span className="font-mono-num text-[11px] text-slate-400">
-            Turno {turnNumber}
+            Ronda {round}{roundLimit > 0 ? `/${roundLimit}` : ''} · turno {turnNumber}
           </span>
           <h1 className="font-display font-bold text-base text-white leading-tight">
             {currentPlayer.name}
@@ -132,7 +136,7 @@ export function HudPanel({
           </div>
         </div>
         <span className="font-mono-num text-[11px] text-slate-400 shrink-0 text-right">
-          {currentPlayer.isBot ? 'IA' : 'Humano'}
+          {currentPlayer.isBot ? 'CPU' : 'Humano'}
           {doublesCount > 0 && (
             <span className="block text-amber-300">Dobles ×{doublesCount}</span>
           )}
@@ -179,7 +183,7 @@ export function HudPanel({
         >
           <Dices className="w-4 h-4" />
           {currentPlayer.isBot
-            ? 'Turno de la IA…'
+            ? 'Turno de la CPU…'
             : currentPlayer.inJail && canRoll
             ? 'Tirar por dobles'
             : hasRolledThisTurn && canRoll
@@ -299,7 +303,7 @@ export function HudPanel({
       </div>
 
       <p className="text-[11px] text-slate-500 leading-snug pt-1 border-t border-[#18243c]">
-        Haz clic en cualquier casilla del tablero para abrir su Escritura oficial.
+        Pulsa cualquier casilla para ver su ficha y su guía didáctica. Mientras lees, la CPU espera.
       </p>
     </aside>
   );

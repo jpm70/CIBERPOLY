@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { ArrowLeftRight, X } from 'lucide-react';
 import { BOARD_TILES, COLOR_GROUP_META, CURRENCY } from '../game/boardData';
+import { describeSide } from '../game/engine';
 import {
   evaluateTradeOffer,
   formatMoney,
   getPlayerProperties,
+  getTradeProblem,
   groupHasAnyHouses,
 } from '../game/rules';
 import { Player, PropertyState, TradeOffer } from '../game/types';
@@ -14,7 +16,7 @@ interface TradeModalProps {
   currentPlayer: Player;
   players: Player[];
   properties: Record<number, PropertyState>;
-  onExecuteTrade: (offer: TradeOffer, message: string) => void;
+  onExecuteTrade: (offer: TradeOffer) => void;
   onClose: () => void;
 }
 
@@ -35,6 +37,9 @@ export function TradeModal({
   const [requestJail, setRequestJail] = useState(0);
   const [feedback, setFeedback] = useState<{ text: string; accepted: boolean } | null>(null);
 
+  /** Oferta a otra persona, a la espera de su respuesta */
+  const [pending, setPending] = useState<TradeOffer | null>(null);
+
   const target = candidates.find((p) => p.id === targetId);
   const myProps = getPlayerProperties(currentPlayer.id, properties);
   const theirProps = target ? getPlayerProperties(target.id, properties) : [];
@@ -46,15 +51,6 @@ export function TradeModal({
 
   const handlePropose = () => {
     if (!target) return;
-    if (offerMoney > currentPlayer.money) {
-      setFeedback({ text: 'No tienes suficientes CiberCréditos para esa oferta.', accepted: false });
-      return;
-    }
-    if (requestMoney > target.money) {
-      setFeedback({ text: `${target.name} no tiene ${formatMoney(requestMoney)}.`, accepted: false });
-      return;
-    }
-
     const offer: TradeOffer = {
       fromId: currentPlayer.id,
       toId: target.id,
@@ -66,47 +62,73 @@ export function TradeModal({
       requestJailCards: requestJail,
     };
 
-    const hasAnything =
-      offer.offerMoney > 0 ||
-      offer.requestMoney > 0 ||
-      offer.offerProperties.length > 0 ||
-      offer.requestProperties.length > 0 ||
-      offer.offerJailCards > 0 ||
-      offer.requestJailCards > 0;
-
-    if (!hasAnything) {
-      setFeedback({ text: 'Añade dinero o propiedades al intercambio.', accepted: false });
-      return;
-    }
-
-    if (target.isBot) {
-      const verdict = evaluateTradeOffer(offer, players, properties);
-      if (verdict.accept) {
-        onExecuteTrade(offer, verdict.reason);
-        onClose();
-      } else {
-        setFeedback({ text: verdict.reason, accepted: false });
-      }
+    const problem = getTradeProblem(offer, players, properties);
+    if (problem) {
+      setFeedback({ text: problem, accepted: false });
+    } else if (!target.isBot) {
+      setPending(offer);
     } else {
-      // Pass-and-play human agreement
-      const validHouses = [...offer.offerProperties, ...offer.requestProperties].every((id) => {
-        const t = BOARD_TILES[id];
-        return !t.group || !groupHasAnyHouses(t.group, properties);
-      });
-      if (!validHouses) {
-        setFeedback({
-          text: 'Vende las mejoras del grupo antes de intercambiar sus propiedades.',
-          accepted: false,
-        });
-        return;
-      }
-      onExecuteTrade(
-        offer,
-        `${currentPlayer.name} y ${target.name} completaron un intercambio directo.`
-      );
+      const verdict = evaluateTradeOffer(offer, players, properties);
+      if (!verdict.accept) return setFeedback({ text: verdict.reason, accepted: false });
+      onExecuteTrade(offer);
       onClose();
     }
   };
+
+  if (pending && target) {
+    return (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Respuesta de ${target.name}`}
+      >
+        <div className="animate-modal-in w-full max-w-md bg-[#0e172a] border border-amber-500/60 rounded-lg shadow-2xl p-5 space-y-4">
+          <div className="flex items-center gap-2.5">
+            <TokenIcon token={target.token} color={target.color} size={24} />
+            <h2 className="font-display font-bold text-lg text-white">{target.name}, ¿aceptas el trato?</h2>
+          </div>
+          <p className="text-sm text-slate-300">{currentPlayer.name} propone este intercambio. Decide {target.name}.</p>
+          <dl className="text-sm space-y-2 bg-[#09101f] border border-[#22314f] rounded-md p-3">
+            <div>
+              <dt className="text-xs text-emerald-300">Recibes</dt>
+              <dd className="text-white">
+                {describeSide(pending.offerProperties, pending.offerMoney, pending.offerJailCards)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-rose-300">Entregas</dt>
+              <dd className="text-white">
+                {describeSide(pending.requestProperties, pending.requestMoney, pending.requestJailCards)}
+              </dd>
+            </div>
+          </dl>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setPending(null);
+                setFeedback({ text: `${target.name} rechaza el trato.`, accepted: false });
+              }}
+              className="py-2.5 text-sm font-semibold rounded-md bg-[#1c2638] text-slate-200 hover:bg-[#27354d] cursor-pointer"
+            >
+              Rechazar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onExecuteTrade(pending);
+                onClose();
+              }}
+              className="py-2.5 text-sm font-bold rounded-md bg-emerald-400 text-slate-950 hover:bg-emerald-300 cursor-pointer"
+            >
+              Aceptar
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -190,7 +212,10 @@ export function TradeModal({
                   <input
                     type="checkbox"
                     checked={offerJail > 0}
-                    onChange={(e) => setOfferJail(e.target.checked ? 1 : 0)}
+                    onChange={(e) => {
+                      setOfferJail(e.target.checked ? 1 : 0);
+                      setFeedback(null);
+                    }}
                     className="accent-cyan-400"
                   />
                   Incluir carta Exploit 0-Day
@@ -261,7 +286,10 @@ export function TradeModal({
                   <input
                     type="checkbox"
                     checked={requestJail > 0}
-                    onChange={(e) => setRequestJail(e.target.checked ? 1 : 0)}
+                    onChange={(e) => {
+                      setRequestJail(e.target.checked ? 1 : 0);
+                      setFeedback(null);
+                    }}
                     className="accent-amber-400"
                   />
                   Pedir carta Exploit 0-Day
@@ -331,7 +359,7 @@ export function TradeModal({
             onClick={handlePropose}
             className="px-5 py-2 text-sm font-bold rounded bg-cyan-400 text-slate-950 hover:bg-cyan-300 cursor-pointer"
           >
-            {target?.isBot ? 'Proponer a la IA' : 'Confirmar acuerdo'}
+            {target?.isBot ? 'Proponer a la CPU' : `Proponer a ${target?.name}`}
           </button>
         </div>
       </div>
